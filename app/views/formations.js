@@ -751,7 +751,7 @@ export async function renderFormations(projectId, guest = null) {
           ? `<p class="muted fm-side-note">${choreoCounts ? `From the choreo video: ${choreoCounts.bpm} BPM.` : 'None yet.'} Set the tempo and count 1 in <a href="${base}/practice" data-link>Practice</a>, and the timeline reads in counts here too.</p>`
           : m.clock === 'music' && !m.music ? '<p class="muted fm-side-note">Upload the song first.</p>'
           : `<div class="fm-tempo">
-              <label class="fm-bpm"><span class="sr-only">Tempo in BPM</span><input type="number" inputmode="decimal" min="40" max="240" step="0.1" placeholder="BPM" value="${tempo?.bpm ?? ''}" data-bpm /><small>BPM</small></label>
+              <label class="fm-bpm"><span class="sr-only">Tempo in BPM</span><input type="number" inputmode="decimal" min="40" max="240" step="0.1" value="${tempo?.bpm ?? ''}" data-bpm /><small>BPM</small></label>
               ${m.clock === 'music' ? `<button type="button" class="btn small" data-detect ${busy ? 'disabled' : ''}>${busy === 'tempo' ? esc(busyText) : 'Find it'}</button>` : ''}
               <button type="button" class="btn small" data-tap title="Tap along with the beat">Tap</button>
             </div>

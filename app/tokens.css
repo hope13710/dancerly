@@ -236,7 +236,7 @@
    Review, Practice, Formations, a shared link's player, sketches. The same roles, dark values: a component that
    uses the semantic tokens looks right on both surfaces without a dark copy of itself. The accent stays violet-500
    for fills (white text on it), and goes lighter for text, links and focus so they read on dark. */
-.review-layout, .guest-video, .guest-controls, .pv-player, .sk-review, [data-surface="stage"] {
+.review-layout, .guest-player, .guest-controls, .pv-player, .sk-review, [data-surface="stage"] {
   --color-bg: var(--color-neutral-900);
   --color-surface: var(--color-neutral-850);
   --color-surface-raised: var(--color-neutral-800);
