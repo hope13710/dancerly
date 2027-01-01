@@ -906,6 +906,7 @@ export async function renderFormations(projectId, guest = null) {
     $('[data-x-go]', el).addEventListener('click', async (ev) => {
       const go = ev.currentTarget;
       go.disabled = true;
+      go.setAttribute('aria-busy', 'true');
       $$('input', el).forEach((i) => { i.disabled = true; });
       $('[data-x-progress]', el).hidden = false;
       const bar = $('[data-x-bar]', el), text = $('[data-x-text]', el);
@@ -938,6 +939,7 @@ export async function renderFormations(projectId, guest = null) {
       } catch (e) {
         if (e?.name === 'AbortError') return;
         go.disabled = false;
+        go.removeAttribute('aria-busy');
         $('[data-x-progress]', el).hidden = true;
         $$('input', el).forEach((i) => { i.disabled = false; });
         toast(e?.message || 'Couldn’t make the video.', 'error');

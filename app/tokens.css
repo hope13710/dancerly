@@ -224,6 +224,7 @@
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 320ms;      /* sheets and panels opening */
+  --duration-spin: 800ms;      /* one turn of a loading spinner */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.3, 0, 1, 1); /* leaving: quicker to go than to come */
   /* Layers, bottom to top. */

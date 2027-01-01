@@ -1,13 +1,13 @@
 {
   "raw colors (#hex)": 75,
-  "raw rgba()": 124,
+  "raw rgba()": 119,
   "raw font sizes (px)": 8,
   "raw radii (px)": 8,
-  "raw box-shadows": 48,
+  "raw box-shadows": 43,
   "raw spacing (px)": 3,
   "!important": 20,
   "old aliases (--muted, --line, …)": 0,
   "palette shades in screens": 465,
-  "raw durations": 42,
-  "raw z-index": 21
+  "raw durations": 16,
+  "raw z-index": 10
 }
