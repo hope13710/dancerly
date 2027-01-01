@@ -14,7 +14,9 @@ import { shareVideo } from './views/share.js';
 import { copyInvite, confirmDeleteVideo, removeTakeFiles, restoreFromTrash, renameVideo } from './views/project.js';
 import { reviewTips, explainPrivate, track, track as logEvent, seen, markSeen, sampleMoment } from './onboarding.js';
 import { shiftBetween, alignTake } from './align.js';
-import { practiceHref } from './choreo-align.js';
+import { practiceHref, choreoKey, loadTakeShift, saveTakeShift, shiftByMusic } from './choreo-align.js';
+import { loadPlan, createMini, onChoreoClock } from './formation-mini.js';
+import { sceneIndexAt } from './formation-model.js';
 import { personLink, empty } from './views/shared.js';
 import { shareChoice, celebrate } from './progress-card.js';
 import { addToPage } from './views/pages.js';
@@ -29,7 +31,7 @@ const savedSpeed = () => { try { const s = Number(localStorage.getItem(SPEED_KEY
 
 export async function mountReview({ projectId, videoId, me, view, navigate, setCrumbs }) {
   const [{ data: project, error: pErr }, { data: video, error: vErr }, { data: takes, error: tErr }, members] = await Promise.all([
-    sb.from('projects').select(cols('id, title, is_sample, created_by, choreo_video_id, choreo_youtube, members_share_links')).eq('id', projectId).single(),
+    sb.from('projects').select(cols('id, title, is_sample, created_by, choreo_video_id, choreo_youtube, choreo_bpm, choreo_count_start, members_share_links')).eq('id', projectId).single(),
     sb.from('videos').select(`id, title, created_by, request_id, bpm, requests!videos_request_id_fkey(title)${schema.videoKind ? ', kind' : ''}`).eq('id', videoId).eq('project_id', projectId).single(),
     sb.from('takes').select(cols('id, number, storage_path, thumb_path, created_at, uploaded_by, count_start, align, message')).eq('video_id', videoId).order('number'),
     loadMembers(projectId)
@@ -47,6 +49,15 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
   if (video.kind === 'choreo') { navigate(`/app/p/${projectId}/practice`, { replace: true }); return null; }
   // Notes can open their moment in the choreo video once the project has one (and migration 067 is in).
   const withChoreo = Boolean(schema.choreoAlign && (project.choreo_video_id || project.choreo_youtube));
+  // Formations (migrations 086, 087): where everyone stands at this moment of the take, once the take is lined up with
+  // the choreo video (the plan runs on the choreo video's clock). shift: seconds to add to the take's time.
+  const fm = { plan: null, shift: null, mini: null, on: false, ready: false };
+  // A note about formations says which one it's in: "Formation 3 · Chorus hit".
+  const formationTag = (n) => {
+    if (n.category !== 'formation' || !fm.plan || fm.shift === null) return '';
+    const d = sceneIndexAt(fm.plan.scenes, Number(n.t_start) + fm.shift);
+    return d ? `<button type="button" class="fm-note-tag" data-fm-note="${n.id}" title="Show this formation beside the video">${ic('people')}Formation ${d.index}${d.scene.label ? ` · ${esc(d.scene.label)}` : ''}</button>` : '';
+  };
   setCrumbs([['Projects', '/app/projects'], [project.title, `/app/p/${projectId}`], [video.title]]);
   const base = `/app/p/${projectId}/v/${videoId}`;
   // Remembered so a later upload from the project page can offer to stack onto this video.
@@ -126,9 +137,10 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
           <span class="pair-label" data-compare-label></span>
           <span class="count-badge" data-count-badge2 hidden></span>
         </div>
+        <div class="fm-pane" data-fm-pane hidden></div>
         </div>
         <div class="timeline"><span data-cur>00:00</span><div class="track" data-track title="Drag to scrub" role="slider" aria-label="Playback position"><span class="t-loop" data-tloop hidden></span><span class="t-draft" data-tdraft hidden></span><span class="t-fill" data-tfill></span><span data-eights></span><span data-markers></span><span class="t-head" data-thead></span></div><span data-dur>--:--</span></div>
-        <div class="controls"><button data-play aria-label="Play or pause (Space)">${ic('play', 'solo')}</button>${volumeControl()}<span class="speed-wrap"><button data-speed title="Playback speed (&lt; &gt;)" aria-haspopup="menu" aria-expanded="false">1×</button><div class="speed-menu" role="menu" aria-label="Playback speed" data-speed-menu hidden>${[...SPEEDS].reverse().map((s) => `<button type="button" role="menuitemradio" aria-checked="false" data-set-speed="${s}">${s === 1 ? 'Normal' : `${s}×`}</button>`).join('')}</div></span><button class="toggle-btn" data-ab title="Loop any part: tap at the start, then at the end (B)" aria-label="A–B">${ic('loop')}<span class="ctl-label">A–B</span></button><button class="toggle-btn" data-counts-toggle aria-pressed="false" title="Show dance counts from the tempo (T to tap)" aria-label="Counts">${ic('music')}<span class="ctl-label">Counts</span></button><span class="loop-chip" data-loopchip></span><span class="spacer"></span><button class="toggle-btn" data-mirror aria-pressed="${r.mirror}" title="Mirror mode (M)" aria-label="Mirror">${ic('mirror')}<span class="ctl-label">Mirror</span></button><button class="toggle-btn theater-btn" data-theater aria-pressed="false" title="Theater mode (W)" aria-label="Theater mode">${ic('theater', 'solo')}</button><button class="toggle-btn full-btn" data-full aria-pressed="false" title="Full screen (F)" aria-label="Full screen">${ic('expand', 'solo')}</button></div>
+        <div class="controls"><button data-play aria-label="Play or pause (Space)">${ic('play', 'solo')}</button>${volumeControl()}<span class="speed-wrap"><button data-speed title="Playback speed (&lt; &gt;)" aria-haspopup="menu" aria-expanded="false">1×</button><div class="speed-menu" role="menu" aria-label="Playback speed" data-speed-menu hidden>${[...SPEEDS].reverse().map((s) => `<button type="button" role="menuitemradio" aria-checked="false" data-set-speed="${s}">${s === 1 ? 'Normal' : `${s}×`}</button>`).join('')}</div></span><button class="toggle-btn" data-ab title="Loop any part: tap at the start, then at the end (B)" aria-label="A–B">${ic('loop')}<span class="ctl-label">A–B</span></button><button class="toggle-btn" data-counts-toggle aria-pressed="false" title="Show dance counts from the tempo (T to tap)" aria-label="Counts">${ic('music')}<span class="ctl-label">Counts</span></button><span class="loop-chip" data-loopchip></span><span class="spacer"></span><button class="toggle-btn" data-fm-toggle aria-pressed="false" title="Where everyone stands at this moment (O)" aria-label="Formations" hidden>${ic('people')}<span class="ctl-label">Formations</span></button><button class="toggle-btn" data-mirror aria-pressed="${r.mirror}" title="Mirror mode (M)" aria-label="Mirror">${ic('mirror')}<span class="ctl-label">Mirror</span></button><button class="toggle-btn theater-btn" data-theater aria-pressed="false" title="Theater mode (W)" aria-label="Theater mode">${ic('theater', 'solo')}</button><button class="toggle-btn full-btn" data-full aria-pressed="false" title="Full screen (F)" aria-label="Full screen">${ic('expand', 'solo')}</button></div>
         <div class="counts-panel" data-counts-panel hidden>
           <div class="counts-row">
             <button type="button" class="tap-btn" data-tap>Tap the beat <small>(T)</small></button>
@@ -374,6 +386,7 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
       const count = countAt(n.t_start, r.counts.bpm, n.shifted ? r.counts.start : takeCountStart(n.take_id));
       const meta = [
         n.category ? (canManageNote(n) ? `<button type="button" class="cat-btn" data-category="${n.id}" title="Change focus area" aria-haspopup="menu">${catChip(n.category)}${ic('down', 'solo')}</button>` : catChip(n.category)) : '',
+        formationTag(n),
         from,
         n.status === 'practicing' ? '<span class="status s-practicing">Working on it</span>' : '',
       ].filter(Boolean);
@@ -585,6 +598,7 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     // Wrap a hair before the end of the video: a loop that ends where the video ends would otherwise stop there.
     if (r.loop && !videoEl.paused && videoEl.currentTime >= Math.min(r.loop.end, duration() - 0.08)) videoEl.currentTime = r.loop.start;
     if (r.compare.on) follow(videoEl, video2, r.compare.offset, r.speed);
+    if (fm.on && fm.mini) fm.mini.update(videoEl.currentTime, !videoEl.paused);
     paintPlayer();
     r.frame = requestAnimationFrame(tick);
   }
@@ -632,7 +646,7 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
   });
   const outside = (e) => { if (!e.target.closest('.speed-wrap')) closeSpeed(false); };
   document.addEventListener('click', outside);
-  const toggleMirror = () => { r.mirror = !r.mirror; localStorage.setItem('looproom:mirror', r.mirror ? '1' : '0'); paintPlayer(); };
+  const toggleMirror = () => { r.mirror = !r.mirror; localStorage.setItem('looproom:mirror', r.mirror ? '1' : '0'); fm.mini?.setView(r.mirror ? 'mirror' : 'audience'); paintPlayer(); };
   $('[data-mirror]').addEventListener('click', toggleMirror);
 
   // Full screen keeps the whole player (sketches, counts, mirror, loop, timeline) — not just the bare <video>.
@@ -825,6 +839,7 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     paintCompareOffset();
   }
   async function openCompare() {
+    if (fm.on) closeStage();
     const options = await compareOptions();
     if (!options.length) return toast('Upload another take, or another video to this project, to compare.');
     r.compare.on = true;
@@ -852,6 +867,116 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     placeSketchLayer();
   }
   const toggleCompare = () => (r.compare.on ? closeCompare() : openCompare());
+
+  // ---------- Formations beside the take ----------
+  const fmPane = $('[data-fm-pane]');
+  const fmToggle = $('[data-fm-toggle]');
+  const FM_KEY = `looproom:review-formations:${projectId}`;
+  function paintStagePane() {
+    if (fm.shift !== null) {
+      if (!fm.mini) {
+        fmPane.innerHTML = '<div data-fm-mini></div><p class="fm-mini-tip">Tap a dancer to write them a note.</p>';
+        fm.mini = createMini(fmPane.querySelector('[data-fm-mini]'), {
+          plan: fm.plan,
+          names: Object.fromEntries(members.map((m) => [m.user_id, m.name])),
+          me: me.id,
+          counts: fm.counts,
+          view: r.mirror ? 'mirror' : 'audience',
+          href: `/app/p/${projectId}/formations`,
+          labels: 'all',
+          shift: fm.shift,
+          onTap: mentionSpot
+        });
+      }
+      fm.mini.update(videoEl.currentTime, !videoEl.paused);
+      return;
+    }
+    // Not lined up with the choreo video yet: by the music (an uploaded choreo video), or once by hand in Practice.
+    const canMusic = Boolean(project.choreo_video_id);
+    fmPane.innerHTML = `<div class="fm-mini fm-align">
+      <b>Line this take up with the choreo video</b>
+      <p>Then the formations follow the take, moment by moment. Once is enough for every take of this video.</p>
+      <p class="fm-align-stage" data-fm-stage hidden></p>
+      <div class="fm-align-actions">${canMusic ? `<button type="button" class="btn small primary" data-fm-music>${ic('music')}Match by the music</button>` : ''}
+        <a class="btn small" href="${practiceHref(projectId, { take: take.id, t: videoEl.currentTime || 0 })}" data-link>${ic('target')}Find it in Practice</a></div>
+    </div>`;
+    fmPane.querySelector('[data-fm-music]')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const line = fmPane.querySelector('[data-fm-stage]');
+      line.hidden = false;
+      try {
+        const { data: ct } = await sb.from('takes').select('storage_path').eq('video_id', project.choreo_video_id).is('deleted_at', null).order('number', { ascending: false }).limit(1).maybeSingle();
+        const found = ct ? await shiftByMusic(signed.signedUrl, await takeUrl(ct.storage_path), (t) => { line.textContent = t; }) : null;
+        if (found === null) { line.textContent = 'Couldn’t match the music. Find it by hand in Practice instead.'; btn.disabled = false; return; }
+        saveTakeShift(take.id, choreoKey(project), found, 'music');
+        fm.shift = found;
+        logEvent('review_formations_align', { source: 'music' });
+        paintStagePane();
+        paintNotes();
+      } catch { line.textContent = 'Couldn’t match the music. Find it by hand in Practice instead.'; btn.disabled = false; }
+    });
+  }
+  function openStage({ remember = true } = {}) {
+    if (!fm.ready) return;
+    if (r.compare.on) closeCompare();
+    fm.on = true;
+    fmPane.hidden = false;
+    $('[data-pair]').classList.add('with-stage');
+    fmToggle.setAttribute('aria-pressed', 'true');
+    if (remember) { try { localStorage.setItem(FM_KEY, '1'); } catch {} }
+    paintStagePane();
+    placeSketchLayer();
+  }
+  function closeStage({ remember = true } = {}) {
+    fm.on = false;
+    fmPane.hidden = true;
+    $('[data-pair]').classList.remove('with-stage');
+    fmToggle.setAttribute('aria-pressed', 'false');
+    if (remember) { try { localStorage.setItem(FM_KEY, '0'); } catch {} }
+    placeSketchLayer();
+  }
+  const toggleStage = () => { if (!fm.ready) return; if (fm.on) closeStage(); else { openStage(); logEvent('review_formations_open', { aligned: fm.shift !== null }); } };
+  fmToggle.addEventListener('click', toggleStage);
+  // Tap a dancer: a note to them about formations, at this moment.
+  function mentionSpot(spot) {
+    if (!spot) return;
+    play(false);
+    const member = spot.member_id && members.find((m) => m.user_id === spot.member_id);
+    const who = member ? `@${member.name}` : (spot.name || `Spot ${spot.number}`);
+    $('[data-composer-open]')?.click();
+    if (!input.value.trim()) {
+      const word = catLabel('formation');
+      if (schema.noteCategories) r.starter = { key: 'formation', prefix: `${word}:` };
+      input.value = `${word}: ${who} `;
+    } else if (!input.value.includes(who)) input.value = `${input.value.replace(/\s*$/, ' ')}${who} `;
+    input.dispatchEvent(new Event('input'));
+    focusInput();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+  // Load the plan and how this take lines up, without holding up the page.
+  if (schema.formations && (project.choreo_video_id || project.choreo_youtube)) {
+    Promise.all([loadPlan(projectId), schema.choreoAlign ? loadTakeShift(take.id, choreoKey(project)) : { shift: null }]).then(async ([plan, { shift }]) => {
+      if (!videoEl.isConnected || !onChoreoClock(plan, true)) return;
+      fm.plan = plan;
+      fm.shift = shift;
+      // Counts for "in 3 counts": the choreo video's.
+      if (project.choreo_youtube) fm.counts = project.choreo_bpm && project.choreo_count_start != null ? { bpm: Number(project.choreo_bpm), start: Number(project.choreo_count_start) } : null;
+      else {
+        const { data: cv } = await sb.from('videos').select('bpm, takes(count_start, number)').eq('id', project.choreo_video_id).maybeSingle();
+        const ct = (cv?.takes || []).sort((a, b) => b.number - a.number)[0];
+        fm.counts = cv?.bpm && ct?.count_start != null ? { bpm: Number(cv.bpm), start: Number(ct.count_start) } : null;
+      }
+      fm.ready = true;
+      fmToggle.hidden = false;
+      let wanted = null;
+      try { wanted = localStorage.getItem(FM_KEY); } catch {}
+      // Open by default when it can show something and you have a spot; after that, as you left it.
+      const mySpot = plan.spots.some((x) => x.member_id === me.id);
+      if (wanted === '1' || (wanted === null && shift !== null && mySpot && matchMedia('(min-width: 901px)').matches)) openStage({ remember: false });
+      paintNotes();
+    }).catch(() => {});
+  }
   $('[data-compare-toggle]').addEventListener('click', toggleCompare);
   $('[data-compare-close]').addEventListener('click', closeCompare);
   $('[data-compare-pick]').addEventListener('change', (e) => loadCompare(e.target.value));
@@ -927,6 +1052,13 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
 
   // ---------- Note actions (one delegated listener) ----------
   async function onClick(e) {
+    const fmNote = e.target.closest('[data-fm-note]');
+    if (fmNote) {
+      const n = r.notes.find((x) => x.id === fmNote.dataset.fmNote);
+      if (n) { play(false); videoEl.currentTime = Number(n.t_start); }
+      if (!fm.on) openStage();
+      return;
+    }
     const replyTo = e.target.closest('[data-reply-to]');
     if (replyTo) {
       const field = view.querySelector(`[data-reply-form="${replyTo.dataset.replyTo}"] input`);
@@ -1378,7 +1510,7 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     const actions = {
       ' ': () => play(videoEl.paused), k: () => play(false), j: () => seek(videoEl.currentTime - 5), l: () => seek(videoEl.currentTime + 5),
       arrowleft: () => seek(videoEl.currentTime - 5), arrowright: () => seek(videoEl.currentTime + 5),
-      d: () => (r.drawing ? finishSketch() : startSketch()), b: abLoop, t: tap, c: toggleCompare, m: toggleMirror, n: () => { setMode('point'); focusInput(); }, '[': () => mark('start'), ']': () => { mark('end'); if (r.rangeEnd !== null) focusInput(); },
+      d: () => (r.drawing ? finishSketch() : startSketch()), b: abLoop, t: tap, c: toggleCompare, m: toggleMirror, o: toggleStage, n: () => { setMode('point'); focusInput(); }, '[': () => mark('start'), ']': () => { mark('end'); if (r.rangeEnd !== null) focusInput(); },
       f: toggleFull, w: toggleTheater, escape: () => (playerCol.classList.contains('is-full') && !fsElement() ? toggleFull() : setLoop(null)), arrowup: () => step(-1), arrowdown: () => step(1),
       '<': () => stepSpeed(-1), '>': () => stepSpeed(1), ',': () => e.shiftKey && stepSpeed(-1), '.': () => e.shiftKey && stepSpeed(1)
     };

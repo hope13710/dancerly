@@ -11255,7 +11255,7 @@ main h2 { letter-spacing: var(--tracking-title); }
   .fm-view.has-video .fm-video { max-height: none; width: 100%; }
   .fm-view.has-video .fm-stage { max-height: calc(100dvh - 400px); }
 }
-.fm-stage.mini { max-height: none; }
+.fm-stage.fm-small { max-height: none; }
 .fm-floor { fill: var(--dark-3); stroke: color-mix(in srgb, var(--color-neutral-0) 14%, transparent); stroke-width: 1.5; }
 .fm-grid line { stroke: color-mix(in srgb, var(--color-neutral-0) 5%, transparent); stroke-width: 1; }
 .fm-grid line.major { stroke: color-mix(in srgb, var(--color-neutral-0) 10%, transparent); }
@@ -11281,7 +11281,7 @@ main h2 { letter-spacing: var(--tracking-title); }
 .fm-dot.crowded .ring { stroke: var(--color-amber-300); stroke-dasharray: 5 4; opacity: 1; }
 .fm-dot.selected.crowded .ring { stroke: var(--color-neutral-0); stroke-dasharray: none; }
 .fm-dot:focus-visible .ring { stroke: var(--color-violet-300); opacity: 1; }
-.fm-stage.mini .fm-audience { font-size: var(--font-size-13); }
+.fm-stage.fm-small .fm-audience { font-size: var(--font-size-13); }
 
 .fm-controls { gap: var(--space-4); }
 .fm-controls .fm-play {
@@ -11420,3 +11420,110 @@ main h2 { letter-spacing: var(--tracking-title); }
   .fm-add .ic { margin: 0; }
   .fm-edit-group > button:not(.btn) { min-width: 36px; }
 }
+
+/* ---------- Formations next to a video (Practice, the video screen, shared Practice) ----------
+   The small stage sits beside the video on wide screens and under it on phones. It follows the video's clock and,
+   in Practice, its Mirror button. */
+.player-pair.with-stage { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+.player-pair.with-stage > .player { width: 100%; min-width: 0; }
+.player-pair.with-stage > .fm-pane { align-self: stretch; }
+.player-pair.with-stage > .fm-pane > .fm-mini { height: 100%; }
+.fm-pane { position: relative; min-width: 0; }
+.fm-pane[hidden] { display: none; }
+.fm-mini {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  padding: var(--space-8);
+  border-radius: var(--radius-md);
+  background: var(--dark-2);
+  color: var(--color-neutral-100);
+  font-size: var(--font-size-12);
+}
+.fm-mini-head { display: flex; align-items: center; gap: var(--space-6); min-height: 24px; }
+.fm-mini-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fm-mini-title b { color: var(--color-neutral-0); font-size: var(--font-size-13); }
+.fm-mini-label { margin-left: var(--space-6); color: var(--color-violet-300); font-weight: 600; }
+.fm-mini-open { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-sm); color: var(--color-neutral-300); }
+.fm-mini-open:hover { background: var(--dark-3); color: var(--color-neutral-0); }
+.fm-mini-stage { flex: 1; min-height: 0; display: grid; place-items: center; }
+.fm-mini-stage .fm-stage { width: 100%; height: 100%; max-height: 46vh; }
+.fm-mini-next, .fm-mini-memo { margin: 0; line-height: 1.4; }
+.fm-mini-next { display: flex; align-items: center; gap: var(--space-6); color: var(--color-neutral-300); }
+.fm-mini-next.soon { color: var(--color-neutral-0); font-weight: 600; }
+.fm-mini-you {
+  display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px;
+  border-radius: var(--radius-full); background: var(--c); color: var(--color-neutral-0);
+  font-size: var(--font-size-11); font-weight: 800;
+}
+.fm-mini-memo {
+  padding: var(--space-6) var(--space-8);
+  border-left: 3px solid var(--color-violet-400);
+  border-radius: var(--radius-sm);
+  background: var(--dark-3);
+  color: var(--color-neutral-100);
+  white-space: pre-line;
+}
+.fm-mini-memo[hidden], .fm-mini-next[hidden] { display: none; }
+.fm-stage.fm-small .fm-dot .num { font-size: var(--font-size-20); }
+.fm-stage.fm-small .fm-dot .name { font-size: var(--font-size-16); }
+.fm-stage[role="group"] .fm-dot { cursor: pointer; }
+.fm-stage[role="group"] .fm-dot:hover .ring { stroke: var(--color-neutral-0); opacity: 0.6; }
+
+/* Where you go next: a dashed arrow to your next spot */
+.fm-next-line { stroke: var(--c); stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; animation: fm-march 0.9s linear infinite; }
+.fm-next-head { fill: var(--c); }
+.fm-next-spot { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-dasharray: 4 4; opacity: 0.9; }
+@keyframes fm-march { to { stroke-dashoffset: -13; } }
+@media (prefers-reduced-motion: reduce) { .fm-next-line { animation: none; } }
+
+/* The formation's notes under the big stage */
+.fm-stage-box { display: flex; flex-direction: column; }
+.fm-memo {
+  order: 2;
+  margin: var(--space-4) var(--space-8) var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  border-left: 3px solid var(--color-violet-400);
+  border-radius: var(--radius-sm);
+  background: var(--dark-3);
+  color: var(--color-neutral-100);
+  font-size: var(--font-size-13);
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.fm-memo[hidden] { display: none; }
+.fm-card-note {
+  position: absolute; top: var(--space-4); right: var(--space-4);
+  width: 8px; height: 8px; border-radius: var(--radius-full);
+  background: var(--color-violet-300);
+}
+.fm-field textarea { resize: vertical; min-height: 64px; }
+
+@media (max-width: 720px) {
+  .player-pair.with-stage { grid-template-columns: 1fr; }
+  .fm-mini-stage .fm-stage { max-height: 34vh; }
+}
+.player-col.is-full .player-pair.with-stage { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.player-col.is-full .fm-mini { height: 100%; max-height: 100%; }
+.player-col.is-full .fm-mini-stage .fm-stage { max-height: none; }
+
+/* The video screen: formations beside a take, a formation note's tag, lining a take up first */
+.fm-pane:has([data-fm-mini]) { display: flex; flex-direction: column; gap: var(--space-4); }
+.fm-pane:has([data-fm-mini])[hidden] { display: none; }
+.fm-pane [data-fm-mini] { flex: 1; min-height: 0; }
+.fm-mini-tip { margin: 0; padding: 0 var(--space-4); color: var(--color-neutral-400); font-size: var(--font-size-11); }
+.fm-align { justify-content: center; gap: var(--space-8); padding: var(--space-16); text-align: left; }
+.fm-align b { color: var(--color-neutral-0); font-size: var(--font-size-14); }
+.fm-align p { margin: 0; color: var(--color-neutral-300); line-height: 1.45; }
+.fm-align .fm-align-stage { color: var(--color-violet-300); }
+.fm-align-actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.fm-align-actions .btn:not(.primary) { border-color: var(--color-slate-650); background: transparent; color: var(--color-neutral-100); }
+.fm-align-actions .btn:not(.primary):hover { background: var(--dark-3); color: var(--color-neutral-0); }
+.fm-note-tag {
+  display: inline-flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-2) var(--space-8) var(--space-2) var(--space-6);
+  border: 0; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-neutral-500) 12%, transparent);
+  color: inherit;
+  font-size: var(--font-size-12); line-height: var(--line-height-body); font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.fm-note-tag svg { width: 13px; height: 13px; }
+.fm-note-tag:hover { background: color-mix(in srgb, var(--color-neutral-500) 22%, transparent); }

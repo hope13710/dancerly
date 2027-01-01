@@ -21,7 +21,7 @@ export const schema = { firstRun: true, align: true, sheetTake: true };
 const missing = (error) => Boolean(error && /42703|does not exist/i.test(`${error.code} ${error.message}`));
 export async function detectSchema() {
   const signedIn = Boolean((await sb.auth.getSession()).data.session);
-  const [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, q, u, w, x, y, z, mu, pm, rr, al, fp] = await Promise.all([
+  const [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, q, u, w, x, y, z, mu, pm, rr, al, fp, fm] = await Promise.all([
     sb.from('projects').select('is_sample').limit(1),
     sb.from('takes').select('align').limit(1),
     sb.from('count_sheet_rows').select('take_id').limit(1),
@@ -49,7 +49,8 @@ export async function detectSchema() {
     signedIn ? sb.rpc('notify_page_mentions', { p_page: '00000000-0000-0000-0000-000000000000', p_mentions: [] }) : { error: null },
     sb.from('recap_feedback').select('reason').limit(1),
     sb.from('requests').select('reference_section_id').limit(1),
-    sb.from('formation_plans').select('project_id').limit(1)
+    sb.from('formation_plans').select('project_id').limit(1),
+    sb.from('formation_plans').select('media').limit(1)
   ]);
   schema.firstRun = !missing(a.error);
   schema.align = !missing(b.error);
@@ -77,6 +78,7 @@ export async function detectSchema() {
   schema.recapReason = !missing(rr.error); // migration 076
   schema.assignLoop = !missing(al.error); // migration 084
   schema.formations = !fp.error; // migration 086 (a missing table is an error; an empty one isn't)
+  schema.formationMedia = schema.formations && !missing(fm.error); // migration 087: music, reference video, notify, share
 }
 export function cols(list) {
   const drop = [...(schema.firstRun ? [] : ['is_sample', 'onboarding']), ...(schema.align ? [] : ['align']), ...(schema.goal ? [] : ['target_event_id']), ...(schema.shareCards ? [] : ['allow_share_cards']), ...(schema.noteCategories ? [] : ['category']), ...(schema.teamRecaps ? [] : ['team', 'cycle', 'auto', 'auto_recap']), ...(schema.choreo ? [] : ['choreo_video_id', 'choreo_youtube', 'choreo_title']), ...(schema.shareLinks ? [] : ['members_share_practice']), ...(schema.teamLinks ? [] : ['members_share_links']), ...(schema.choreoCounts ? [] : ['choreo_bpm', 'choreo_count_start']), ...(schema.noteEdited ? [] : ['edited_at']), ...(schema.requestTake ? [] : ['reference_take_id']), ...(schema.assignLoop ? [] : ['message', 'reference_choreo', 'reference_section_id', 'all_in_at']), ...(schema.formations ? [] : ['members_edit_formations'])];

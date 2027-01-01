@@ -9,9 +9,10 @@ import { ic } from '../icons.js';
 import { track } from '../onboarding.js';
 import { loadProject } from './project.js';
 import { loadChoreo, choreoTitle, filePlayer, youtubePlayer } from './practice.js';
-import { PRESETS, PALETTE, MAX_SPOTS, uid, applyPreset, presetPoints, positionsAt, sceneAt, sceneEnd, sortScenes, crowded, countLabel, beat, clock, step, snapTime, moveScene, resizeScene, planLength, newPlan, resizeStage, spotLabel } from '../formation-model.js';
+import { PRESETS, PALETTE, MAX_SPOTS, uid, applyPreset, presetPoints, positionsAt, sceneAt, sceneEnd, sortScenes, crowded, countLabel, beat, clock, step, snapTime, moveScene, resizeScene, planLength, newPlan, resizeStage, spotLabel, nextMove, moveWords, untilWords } from '../formation-model.js';
 import { createStage, thumb } from '../formation-stage.js';
 import { createTimeline } from '../formation-timeline.js';
+import { loadPlan } from '../formation-mini.js';
 
 const VIEW_KEY = 'looproom:formations-view';
 const VIDEO_KEY = 'looproom:formations-video';
@@ -20,12 +21,7 @@ const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 export const canEditFormations = (p) => Boolean(schema.formations && (p.isOwner || p.project.members_edit_formations));
 
-// The plan, or null when the project has none yet.
-export async function loadPlan(projectId) {
-  if (!schema.formations) return null;
-  const { data } = await sb.from('formation_plans').select('stage, spots, scenes, version, updated_at').eq('project_id', projectId).maybeSingle();
-  return data || null;
-}
+export { loadPlan };
 
 // The Formations row on a project's Videos tab, under the choreo video.
 export function formationsRow(projectId, plan) {
@@ -102,7 +98,7 @@ export async function renderFormations(projectId) {
       <div class="player-col fm-col">
         <div class="fm-view${showVideo ? ' has-video' : ''}" data-fm-view>
           ${choreo ? `<div class="player fm-video" data-video-box ${showVideo ? '' : 'hidden'}><div class="practice-media" data-media></div></div>` : ''}
-          <div class="fm-stage-box" data-stage><p class="fm-hint" data-hint aria-live="polite"></p></div>
+          <div class="fm-stage-box" data-stage><p class="fm-hint" data-hint aria-live="polite"></p><p class="fm-memo" data-memo hidden></p></div>
         </div>
         <div class="controls fm-controls">
           <button type="button" class="fm-play" data-play aria-label="Play (Space)">${ic('play', 'solo')}</button>
@@ -156,7 +152,21 @@ export async function renderFormations(projectId) {
     }
     version = data[0].version;
     status(dirty ? 'Saving…' : 'Saved');
+    // The team hears about it once, a few minutes after the last change (or on leaving), not on every save.
+    toTell = true;
+    clearTimeout(tellTimer);
+    tellTimer = setTimeout(tellTeam, 3 * 60e3);
     if (dirty) persist();
+  }
+  let toTell = false;
+  let tellTimer = 0;
+  async function tellTeam() {
+    clearTimeout(tellTimer);
+    if (!toTell || !schema.formationMedia) return;
+    for (let i = 0; i < 3 && (saving || dirty); i += 1) { if (saving) await saving; else { clearTimeout(saveTimer); await persist(); } }
+    if (dirty) return; // not saved: nothing new to tell yet
+    toTell = false;
+    sb.rpc('notify_formations_changed', { p_project: projectId }).then(() => {}, () => {});
   }
   function changed({ layout = false } = {}) {
     dirty = true;
@@ -261,10 +271,20 @@ export async function renderFormations(projectId) {
     const list = sortScenes(plan.scenes);
     const prev = holding && canEdit ? list[list.findIndex((x) => x.id === s.id) - 1] : null;
     const crowd = holding && canEdit ? crowded(s.pos) : new Set();
-    stage.render(pos, { selectedId: selSpot, crowd, ghost: prev ? prev.pos : null });
-    paintHint(holding, crowd.size);
+    // Someone watching their own spot: an arrow to where they go next, when it's coming up.
+    const mine = !canEdit && me ? plan.spots.find((x) => x.member_id === me) : null;
+    const move = mine ? nextMove(plan.scenes, mine.id, t) : null;
+    const soon = move && move.leaveAt - t <= (beat(counts) ? beat(counts) * 8 : 6) ? move : null;
+    stage.render(pos, { selectedId: selSpot, crowd, ghost: prev ? prev.pos : null, next: soon });
+    paintHint(holding, crowd.size, move);
+    // The formation's notes, under the stage, for everyone (the one being edited, or the one playing).
+    const shown = holding || !isPlaying() ? s : sceneAt(plan.scenes, t);
+    const memo = $('[data-memo]');
+    const note = (shown?.note || '').trim();
+    if (memo.textContent !== note) memo.textContent = note;
+    memo.hidden = !note;
   }
-  function paintHint(holding, close) {
+  function paintHint(holding, close, move = null) {
     const hint = $('[data-hint]');
     const list = sortScenes(plan.scenes);
     const n = list.findIndex((x) => x.id === selId) + 1;
@@ -272,7 +292,9 @@ export async function renderFormations(projectId) {
     const mine = plan.spots.find((x) => x.member_id === me);
     hint.classList.toggle('warn', close > 0);
     let text = '';
-    if (isPlaying()) text = '';
+    const t = now();
+    if (!canEdit && mine && move) text = `You’re number ${mine.number}. Next ${untilWords(t, move.leaveAt, counts)}: ${moveWords(move.from, move.to)}.`;
+    else if (isPlaying()) text = '';
     else if (!canEdit) text = mine ? `You’re number ${mine.number}. ${stageView === 'dancer' ? 'Left and right are as you face the audience.' : 'Switch to Dancer view to see it as you face the audience.'}` : 'Tap Play to watch the formations move.';
     else if (list.length === 1) text = 'Add a second formation to watch everyone move.';
     else if (!holding) text = `On the way to formation ${Math.min(list.length, n + 1)}. Tap a dancer to change formation ${n}.`;
@@ -409,10 +431,12 @@ export async function renderFormations(projectId) {
     const list = sortScenes(plan.scenes);
     const n = list.findIndex((x) => x.id === s?.id) + 1;
     const who = plan.spots.find((d) => d.id === selSpot);
-    const typing = document.activeElement?.matches?.('[data-scene-label]');
+    const active = document.activeElement;
+    const typing = active?.matches?.('[data-scene-label], [data-scene-note]') ? { sel: active.matches('[data-scene-note]') ? '[data-scene-note]' : '[data-scene-label]', at: active.selectionStart } : null;
     panel.innerHTML = `
       <div class="fm-side-head"><h2>Formation ${n} <span class="muted">of ${list.length}</span></h2><span class="muted">${s ? (countLabel(s.at, counts) ? `Count ${countLabel(s.at, counts)}` : clock(s.at)) : ''}</span></div>
       <label class="fm-field"><span>Name <small>optional</small></span><input data-scene-label maxlength="40" placeholder="${esc(sectionName(s) || 'Intro, Chorus 1…')}" value="${esc(s?.label || '')}" /></label>
+      <label class="fm-field"><span>Notes for the team <small>optional</small></span><textarea data-scene-note rows="3" maxlength="280" placeholder="Who passes in front, where to look, what to watch for">${esc(s?.note || '')}</textarea><small class="muted">Everyone sees this with the formation, here and in Practice.</small></label>
       <div class="fm-field"><span>Shapes</span><div class="fm-presets" role="group" aria-label="Shapes">${PRESETS.map((x) => `<button type="button" class="fm-preset" data-preset="${x.id}">${thumb(presetPoints(x.id, plan.spots.length), plan.spots.map((d) => d.color), { w: 56, h: 28, r: 2.4 })}<span>${x.name}</span></button>`).join('')}</div></div>
       <div class="fm-field"><span>Move ${who ? esc(spotLabel(who, names)) : 'everyone'}</span>
         <div class="fm-nudge" role="group" aria-label="Move ${who ? esc(spotLabel(who, names)) : 'everyone'} half a step">
@@ -423,7 +447,7 @@ export async function renderFormations(projectId) {
         </div>
         <small>${who ? `<button type="button" class="link-btn" data-unpick>Move everyone instead</button>` : 'Pick a dancer on the stage to move just them.'}</small></div>
       <button type="button" class="link-btn fm-flip" data-flip>${ic('mirror')}Flip this formation left to right</button>`;
-    if (typing) $('[data-scene-label]', panel).focus();
+    if (typing) { const f = $(typing.sel, panel); f.focus(); try { f.setSelectionRange(typing.at, typing.at); } catch {} }
   }
   // A formation with no name of its own is called by the section it's in, if Practice has one there.
   function sectionName(s) {
@@ -507,12 +531,13 @@ export async function renderFormations(projectId) {
   });
   // Typing is one undo step: the state before the first keystroke is kept.
   let typedFrom = null;
-  panel.addEventListener('focusin', (ev) => { if (ev.target.matches('[data-scene-label], [data-spot-name]')) typedFrom = snapshot(); });
+  panel.addEventListener('focusin', (ev) => { if (ev.target.matches('[data-scene-label], [data-scene-note], [data-spot-name]')) typedFrom = snapshot(); });
   panel.addEventListener('input', (ev) => {
     const t = ev.target;
-    if (!canEdit || !t.matches('[data-scene-label], [data-spot-name]')) return;
+    if (!canEdit || !t.matches('[data-scene-label], [data-scene-note], [data-spot-name]')) return;
     if (typedFrom) { past.push(typedFrom); future = []; typedFrom = null; }
     if (t.matches('[data-scene-label]')) { const s = selected(); if (s) s.label = t.value; }
+    else if (t.matches('[data-scene-note]')) { const s = selected(); if (s) s.note = t.value.slice(0, 280); }
     else { const s = plan.spots.find((x) => x.id === t.closest('[data-spot]').dataset.spot); s.name = t.value; stage.set({ spots: plan.spots }); }
     changed();
   });
@@ -585,7 +610,7 @@ export async function renderFormations(projectId) {
   cleanups.push(() => sb.removeChannel(channel));
 
   // Leaving with a change not yet saved: save it now.
-  const flush = () => { if (dirty) { clearTimeout(saveTimer); persist(); } };
+  const flush = () => { if (dirty) { clearTimeout(saveTimer); persist(); } tellTeam(); };
   window.addEventListener('pagehide', flush);
   cleanups.push(() => { window.removeEventListener('pagehide', flush); flush(); });
 

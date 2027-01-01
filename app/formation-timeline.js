@@ -80,7 +80,7 @@ export function createTimeline(container, { vertical = false, editable = false, 
       card.setAttribute('aria-label', `Formation ${i + 1}${s.label ? `, ${s.label}` : ''}`);
       card.setAttribute('aria-pressed', String(s.id === selectedId));
       const grip = editable && s.id === selectedId ? '<span class="fm-card-grip" data-grip title="Drag to change how long this formation holds"></span>' : '';
-      card.innerHTML = `<span class="fm-card-n">${i + 1}${s.label ? `<em>${esc(s.label)}</em>` : ''}</span>${thumb(pts, colors, { w: 52, h: 32, r: 2.8, stage: doc.stage })}${grip}`;
+      card.innerHTML = `<span class="fm-card-n">${i + 1}${s.label ? `<em>${esc(s.label)}</em>` : ''}</span>${s.note ? '<i class="fm-card-note" title="Has notes for the team" aria-label="Has notes"></i>' : ''}${thumb(pts, colors, { w: 52, h: 32, r: 2.8, stage: doc.stage })}${grip}`;
       place(card, pos(s.at), Math.max(18, s.hold * PPS));
       items.appendChild(card);
       const next = list[i + 1];

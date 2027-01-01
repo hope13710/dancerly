@@ -12,6 +12,7 @@ import { ic, ytIcon } from '../icons.js';
 import { countAt, countLabel, tapTempo } from '../counts.js';
 import { overlayChrome } from '../player-chrome.js';
 import { choreoKey, loadTakeShift, saveTakeShift, shiftByMusic, focusRange, LOOP_LENGTHS } from '../choreo-align.js';
+import { loadPlan, createMini, onChoreoClock } from '../formation-mini.js';
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5]; // the same speeds as a take's player
 const SPEED_KEY = 'looproom:practice-speed';
@@ -355,6 +356,11 @@ export async function renderPractice(projectId, guest = null) {
   let onlyMine = !guest && read(ONLY_KEY, '0') === '1';
   const shown = (i) => i < 0 || !onlyMine || !sections.some(isMine) || isMine(sections[i]) || !peopleOf(sections[i]).length;
   await loadSections();
+  // Formations on the choreo video's clock (migration 086): a small stage next to the video. A guest gets the plan
+  // from the shared link.
+  const fplan = guest ? (guest.formations || null) : await loadPlan(projectId).catch(() => null);
+  const hasStage = onChoreoClock(fplan, true);
+  const STAGE_KEY = `looproom:practice-formations:${projectId || 'guest'}`;
 
   const params = new URLSearchParams(location.search);
   let speed = Number(read(SPEED_KEY, '1'));
@@ -365,6 +371,8 @@ export async function renderPractice(projectId, guest = null) {
   let focus = null; // { a, b } in the choreo video, while practicing a note's moment
   let onLoopChange = null; // repaints the note's bar when its loop stops or starts
   let countsUi = null; // the counts panel (set up below, once the player exists)
+  let toggleStage = null; // shows or hides the small stage (S), when there are formations
+  let fit = null; // sizes the player in full screen (set up below)
   let looping = false; // a section loops only once someone picks it
   const wanted = params.get('section');
   const title = choreoTitle(choreo);
@@ -396,6 +404,7 @@ export async function renderPractice(projectId, guest = null) {
             <span class="player-badge"><b class="mirror-badge">${ic('mirror')}Mirrored</b></span>
             <span class="practice-flag" data-flag hidden></span>
           </div>
+          ${hasStage ? '<div class="fm-pane" data-fm-pane hidden></div>' : ''}
         </div>
         <div class="timeline"><span data-cur>00:00</span><div class="track" data-track role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0"><span class="t-bands" data-bands></span><span class="t-loop" data-tloop hidden></span><span class="t-draft" data-tdraft hidden></span><span class="t-fill" data-tfill></span><span class="t-head" data-thead></span></div><span data-dur>--:--</span></div>
         <div class="controls practice-controls">
@@ -407,6 +416,7 @@ export async function renderPractice(projectId, guest = null) {
           ${canCount ? `<button class="toggle-btn" data-counts-toggle aria-pressed="false" title="Show dance counts from the tempo (T to tap)" aria-label="Counts">${ic('music')}<span class="ctl-label">Counts</span></button>` : ''}
           <span class="loop-chip" data-loopchip></span>
           <span class="spacer"></span>
+          ${hasStage ? `<button class="toggle-btn" data-fm-toggle aria-pressed="false" title="Show where everyone stands (O)" aria-label="Formations">${ic('people')}<span class="wide-only">Formations</span></button>` : ''}
           <button class="toggle-btn" data-mirror aria-pressed="${mirror}" title="Mirror (M)">${ic('mirror')}<span class="wide-only">Mirror</span></button>
           <button class="toggle-btn full-btn" data-full aria-pressed="false" title="Full screen (F)" aria-label="Full screen">${ic('expand', 'solo')}</button>
         </div>
@@ -445,6 +455,41 @@ export async function renderPractice(projectId, guest = null) {
     return null;
   }
   wireVolume($('[data-vol]').parentElement, (s) => player.sound(s));
+
+  // ---------- Formations: the small stage next to the video ----------
+  const stagePane = $('[data-fm-pane]') || { hidden: true };
+  let mini = null;
+  let miniFrame = 0;
+  if (hasStage) {
+    const mySpot = me && fplan.spots.some((x) => x.member_id === me);
+    mini = createMini(stagePane, {
+      plan: fplan,
+      names: guest ? (fplan.names || {}) : memberName,
+      me: guest ? null : me,
+      counts,
+      view: mirror ? 'mirror' : 'audience',
+      href: guest ? null : `${base}/formations`
+    });
+    const setStage = (on, { remember = true } = {}) => {
+      stagePane.hidden = !on;
+      $('[data-pair]').classList.toggle('with-stage', on);
+      $('[data-fm-toggle]').setAttribute('aria-pressed', String(on));
+      if (remember) save(STAGE_KEY, on ? '1' : '0');
+      if (on) mini.update(player.time, !player.paused);
+      requestAnimationFrame(() => fit?.());
+    };
+    // Open by default for someone with a spot; after that, as they left it.
+    setStage(read(STAGE_KEY, mySpot ? '1' : '0') === '1', { remember: false });
+    $('[data-fm-toggle]').addEventListener('click', () => { setStage(stagePane.hidden); track('practice_formations_toggle', { on: !stagePane.hidden }); });
+    toggleStage = () => $('[data-fm-toggle]').click();
+  }
+  // While it plays, the dots move every frame (the time readout only needs 20 a second).
+  const miniLoop = () => {
+    cancelAnimationFrame(miniFrame);
+    if (!mini || stagePane.hidden || player.paused) return;
+    mini.update(player.time, true);
+    miniFrame = requestAnimationFrame(miniLoop);
+  };
 
   // ---------- Sections: where each starts and ends ----------
   const bounds = (i = current) => {
@@ -541,6 +586,7 @@ export async function renderPractice(projectId, guest = null) {
     track.setAttribute('aria-valuenow', String(Math.round(t)));
     track.setAttribute('aria-valuetext', fmt(t));
     countsUi?.paint();
+    if (mini && !stagePane.hidden) mini.update(t, !player.paused);
     if (counts) {
       const c = countAt(t, counts.bpm, counts.start);
       const key = c ? countLabel(c) : '';
@@ -609,6 +655,7 @@ export async function renderPractice(projectId, guest = null) {
     btn.setAttribute('aria-label', playing ? 'Pause (Space)' : 'Play (Space)');
     $('[data-player]').classList.toggle('playing', playing);
     if (playing) startTick(); else stopTick();
+    if (playing) miniLoop(); else if (mini && !stagePane.hidden) mini.update(player.time, false);
     keepAwake(playing);
     chrome?.sync();
     if (player.ended) { player.seek(bounds(looping ? current : -1)[0]); player.play(); if (looping) lapped(); }
@@ -658,6 +705,8 @@ export async function renderPractice(projectId, guest = null) {
     save(MIRROR_KEY, on ? '1' : '0');
     $('[data-player]').classList.toggle('mirrored', on);
     $('[data-mirror]').setAttribute('aria-pressed', String(on));
+    // The small stage turns with the video: mirrored, left and right are the dancer's own.
+    if (mini) { mini.setView(on ? 'mirror' : 'audience'); mini.update(player.time, !player.paused); }
   };
 
   // Scrub: tap or drag on the timeline. Arrow keys on it move 5 seconds.
@@ -822,11 +871,14 @@ export async function renderPractice(projectId, guest = null) {
   const col = $('[data-col]');
   const fullBtn = $('[data-full]');
   const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const fit = () => {
+  fit = () => {
     const pl = $('[data-player]');
     if (!pl || !col.isConnected) return; // the page is gone (a late resize or animation frame)
     if (!col.classList.contains('is-full')) { pl.style.width = ''; pl.style.height = ''; return; }
-    const box = $('[data-pair]').getBoundingClientRect();
+    const pair = $('[data-pair]');
+    const whole = pair.getBoundingClientRect();
+    // With the small stage beside it, the video gets its column (see .player-pair.with-stage).
+    const box = pair.classList.contains('with-stage') && matchMedia('(min-width: 721px), (orientation: landscape)').matches ? { width: whole.width * 0.6, height: whole.height } : whole;
     const v = media.querySelector('video');
     const ar = v?.videoWidth ? v.videoWidth / v.videoHeight : 16 / 9;
     const w = Math.max(0, Math.min(box.width, box.height * ar));
@@ -913,6 +965,7 @@ export async function renderPractice(projectId, guest = null) {
     else if (k === '[') { e.preventDefault(); markAt('start'); }
     else if (k === ']') { e.preventDefault(); markAt('end'); }
     else if (k === 'm') setMirror(!mirror);
+    else if (k === 'o' && toggleStage) toggleStage();
     else if (k === 't' && canCount) countsUi.tap();
     else if (k === 'f') toggleFull();
     else if (k === 's') startMark();
@@ -1144,6 +1197,7 @@ export async function renderPractice(projectId, guest = null) {
     chrome.stop();
     resize?.disconnect();
     clearInterval(tick);
+    cancelAnimationFrame(miniFrame);
     keepAwake(false);
     if (played >= 5) track('practice_minutes', { minutes: Math.round(played / 6) / 10, kind: choreo.kind });
     player.destroy();

@@ -251,3 +251,50 @@ export const planLength = (scenes, duration = 0) => {
   const last = list[list.length - 1];
   return Math.max(last ? sceneEnd(last) + 2 : 4, duration || 0);
 };
+
+// ---------- For one dancer: where they go next ----------
+// The next formation (after t) in which this spot stands somewhere else, or null.
+//   { scene, index (1-based), from: {x,y}, to: {x,y}, leaveAt (when the move starts), at (when they must be there) }
+export function nextMove(scenes, spotId, t) {
+  const list = sortScenes(scenes);
+  const here = positionsAt(scenes, [{ id: spotId }], t)[spotId];
+  if (!here) return null;
+  for (let i = 0; i < list.length; i += 1) {
+    const s = list[i];
+    if (s.at <= t + 0.001) continue;
+    const to = s.pos[spotId];
+    if (!to) continue;
+    const prev = list[i - 1];
+    const from = prev?.pos[spotId] || here;
+    if (Math.hypot(to.x - from.x, to.y - from.y) < 0.05) continue;
+    return { scene: s, index: i + 1, from, to, leaveAt: prev ? sceneEnd(prev) : 0, at: s.at };
+  }
+  return null;
+}
+
+// A move in a dancer's own words: x grows to their left (stage left), y grows away from the audience.
+export function moveWords(from, to) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const amount = (d) => { const v = Math.round(Math.abs(d) * 2) / 2; return `${v} ${v === 1 ? 'step' : 'steps'}`; };
+  const parts = [];
+  if (Math.abs(dy) >= 0.25) parts.push(`${amount(dy)} ${dy > 0 ? 'back' : 'forward'}`);
+  if (Math.abs(dx) >= 0.25) parts.push(`${amount(dx)} to your ${dx > 0 ? 'left' : 'right'}`);
+  return parts.length ? parts.join(', ') : 'a little';
+}
+
+// How long until t, said in counts when the song has them ("in 3 counts"), else seconds.
+export function untilWords(now, t, counts) {
+  const gap = t - now;
+  if (gap <= 0.05) return 'now';
+  const b = beat(counts);
+  if (b) { const n = Math.max(1, Math.round(gap / b)); return `in ${n} ${n === 1 ? 'count' : 'counts'}`; }
+  const s = Math.max(1, Math.round(gap));
+  return `in ${s} s`;
+}
+
+// The formation a moment belongs to and its number (1-based), for labels like "Formation 3 · Chorus hit".
+export function sceneIndexAt(scenes, t) {
+  const list = sortScenes(scenes);
+  const s = sceneAt(scenes, t);
+  return s ? { scene: s, index: list.findIndex((x) => x.id === s.id) + 1, count: list.length } : null;
+}

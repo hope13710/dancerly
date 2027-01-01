@@ -2,7 +2,9 @@
 // size and the small version (Practice, review) is the same code.
 // Two ways to look at it:
 //   audience: the audience at the bottom, as the person setting formations sees it from the front;
-//   dancer:   turned around, the audience at the top and left and right as the dancers on stage have them.
+//   dancer:   turned around, the audience at the top and left and right as the dancers on stage have them;
+//   mirror:   the audience at the bottom, left and right swapped: like the studio mirror, and like Practice's mirrored
+//             video (the small stage in Practice follows its Mirror button).
 import { clampTo, snap, spotLabel } from './formation-model.js';
 
 const U = 60; // SVG units per stage unit
@@ -14,8 +16,10 @@ const el = (name, attrs = {}, parent) => {
   return n;
 };
 
-export function createStage(container, { mini = false, editable = false, onMove, onMoveEnd, onSelect } = {}) {
-  const svg = el('svg', { class: `fm-stage${mini ? ' mini' : ''}` });
+// mini: the small stage next to a video. labels: 'all' names every dot (mini shows only "You" otherwise).
+// onTap(id): a dot was tapped on a stage you can't edit (the review screen uses it to @mention).
+export function createStage(container, { mini = false, editable = false, labels = null, onMove, onMoveEnd, onSelect, onTap } = {}) {
+  const svg = el('svg', { class: `fm-stage${mini ? ' fm-small' : ''}` });
   container.appendChild(svg);
   let stage = { half: 4, depth: 5 };
   let view = 'audience';
@@ -25,10 +29,11 @@ export function createStage(container, { mini = false, editable = false, onMove,
   let current = {};
   let selected = null;
   const nodes = new Map();
-  let floorLayer, ghosts, trails, layer;
+  let floorLayer, ghosts, trails, nextLayer, layer;
 
-  const flip = () => view === 'dancer';
-  const X = (x) => (flip() ? -x : x) * U;
+  const flip = () => view === 'dancer'; // front at the top
+  const flipX = () => view !== 'audience'; // dancer's left on the left
+  const X = (x) => (flipX() ? -x : x) * U;
   const Y = (y) => (flip() ? y : stage.depth - y) * U;
 
   // Floor: the stage, its grid every half unit (stronger every unit and at center), numbers and the audience side.
@@ -38,8 +43,8 @@ export function createStage(container, { mini = false, editable = false, onMove,
     const pad = 0.5, near = mini ? 0.55 : 0.95, far = 0.3;
     const top = flip() ? near : far, bottom = flip() ? far : near;
     svg.setAttribute('viewBox', `${(-half - pad) * U} ${-top * U} ${(half + pad) * 2 * U} ${(depth + top + bottom) * U}`);
-    svg.setAttribute('role', editable ? 'application' : 'img');
-    svg.setAttribute('aria-label', `Stage, ${flip() ? 'as the dancers see it: the audience is at the top' : 'from the audience: the audience is at the bottom'}.${editable ? ' Drag a dancer, or pick one and use the arrow keys.' : ''}`);
+    svg.setAttribute('role', editable ? 'application' : onTap ? 'group' : 'img');
+    svg.setAttribute('aria-label', `Stage, ${view === 'dancer' ? 'as the dancers see it: the audience is at the top' : view === 'mirror' ? 'as in the mirror: the audience is at the bottom, left and right swapped' : 'from the audience: the audience is at the bottom'}.${editable ? ' Drag a dancer, or pick one and use the arrow keys.' : onTap ? ' Tap a dancer to mention them.' : ''}`);
     floorLayer = el('g', { class: 'fm-floor-g' }, svg);
     el('rect', { class: 'fm-floor', x: -half * U, y: 0, width: half * 2 * U, height: depth * U, rx: 14 }, floorLayer);
     const grid = el('g', { class: 'fm-grid' }, floorLayer);
@@ -52,8 +57,9 @@ export function createStage(container, { mini = false, editable = false, onMove,
       for (let x = -half; x <= half; x += 1) { const t = el('text', { x: x * U, y: frontY + out * 0.32 * U, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, axis); t.textContent = String(Math.abs(x)); }
     }
     const a = el('text', { x: 0, y: frontY + out * (mini ? 0.34 : 0.75) * U, 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'fm-audience' }, floorLayer);
-    a.textContent = 'Audience';
+    a.textContent = view === 'mirror' ? 'Mirror' : 'Audience';
     trails = el('g', { class: 'fm-trails', 'aria-hidden': 'true' }, svg);
+    nextLayer = el('g', { class: 'fm-next', 'aria-hidden': 'true' }, svg);
     ghosts = el('g', { class: 'fm-ghosts', 'aria-hidden': 'true' }, svg);
     layer = el('g', { class: 'fm-dots' }, svg);
     buildDots();
@@ -65,7 +71,7 @@ export function createStage(container, { mini = false, editable = false, onMove,
     nodes.clear();
     for (const s of spots) {
       const g = el('g', { class: 'fm-dot', 'data-id': s.id }, layer);
-      if (editable) { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); }
+      if (editable || onTap) { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); }
       el('circle', { class: 'hit', r: 0.42 * U }, g);
       el('circle', { class: 'ring', r: 0.36 * U }, g);
       el('circle', { class: 'dot', r: 0.27 * U }, g);
@@ -84,11 +90,15 @@ export function createStage(container, { mini = false, editable = false, onMove,
       n.g.classList.toggle('me', Boolean(me && s.member_id === me));
       n.g.style.setProperty('--c', s.color);
       n.num.textContent = String(s.number);
-      n.name.textContent = mini ? (me && s.member_id === me ? 'You' : '') : (me && s.member_id === me ? `${spotLabel(s, names)} (you)` : spotLabel(s, names));
+      const mine = me && s.member_id === me;
+      const label = spotLabel(s, names);
+      n.name.textContent = mini && labels !== 'all' ? (mine ? 'You' : '') : mini ? (mine ? 'You' : label.split(' ')[0]) : (mine ? `${label} (you)` : label);
+      if (onTap) n.g.setAttribute('aria-label', `Mention ${label}`);
     }
   }
 
-  function render(pos, { selectedId = selected, crowd = new Set(), ghost = null } = {}) {
+  // next: { from, to } for the dancer marked as you: a dashed arrow to where you go next.
+  function render(pos, { selectedId = selected, crowd = new Set(), ghost = null, next = null } = {}) {
     current = pos;
     selected = selectedId;
     for (const s of spots) {
@@ -114,6 +124,26 @@ export function createStage(container, { mini = false, editable = false, onMove,
         if (Math.hypot(a.x - b.x, a.y - b.y) > 0.01) el('line', { x1: X(a.x), y1: Y(a.y), x2: X(b.x), y2: Y(b.y), style: `--c:${s.color}` }, trails);
       }
     }
+    nextLayer.textContent = '';
+    const mine = me && spots.find((s) => s.member_id === me);
+    const at = mine && pos[mine.id];
+    if (next && at) {
+      const x1 = X(at.x), y1 = Y(at.y), x2 = X(next.to.x), y2 = Y(next.to.y);
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len > 0.45 * U) {
+        // Start outside your dot, stop short of the target ring.
+        const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+        const sx = x1 + ux * 0.4 * U, sy = y1 + uy * 0.4 * U, ex = x2 - ux * 0.3 * U, ey = y2 - uy * 0.3 * U;
+        el('circle', { class: 'fm-next-spot', cx: x2, cy: y2, r: 0.27 * U, style: `--c:${mine.color}` }, nextLayer);
+        el('line', { class: 'fm-next-line', x1: sx, y1: sy, x2: ex, y2: ey, style: `--c:${mine.color}` }, nextLayer);
+        const h = 0.16 * U, px = -uy, py = ux;
+        el('path', { class: 'fm-next-head', d: `M${ex} ${ey} L${ex - ux * h + px * h * 0.7} ${ey - uy * h + py * h * 0.7} L${ex - ux * h - px * h * 0.7} ${ey - uy * h - py * h * 0.7} Z`, style: `--c:${mine.color}` }, nextLayer);
+      }
+    }
+  }
+  if (onTap && !editable) {
+    svg.addEventListener('click', (ev) => { const g = ev.target.closest('.fm-dot'); if (g) onTap(g.dataset.id); });
+    svg.addEventListener('keydown', (ev) => { const g = ev.target.closest('.fm-dot'); if (g && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); onTap(g.dataset.id); } });
   }
 
   // ---------- Editing ----------
@@ -123,7 +153,7 @@ export function createStage(container, { mini = false, editable = false, onMove,
       const pt = svg.createSVGPoint();
       pt.x = ev.clientX; pt.y = ev.clientY;
       const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-      const x = (flip() ? -1 : 1) * (p.x / U);
+      const x = (flipX() ? -1 : 1) * (p.x / U);
       const y = flip() ? p.y / U : stage.depth - p.y / U;
       return { x, y };
     };
@@ -166,10 +196,10 @@ export function createStage(container, { mini = false, editable = false, onMove,
       if (dirs[ev.key]) {
         ev.preventDefault();
         const k = ev.shiftKey ? 0.25 : 0.5;
-        const f = flip() ? -1 : 1;
+        const fx = flipX() ? -1 : 1, fy = flip() ? -1 : 1;
         const p = current[g.dataset.id];
         onSelect?.(g.dataset.id);
-        onMove?.(g.dataset.id, inside({ x: p.x + dirs[ev.key][0] * k * f, y: p.y + dirs[ev.key][1] * k * f }));
+        onMove?.(g.dataset.id, inside({ x: p.x + dirs[ev.key][0] * k * fx, y: p.y + dirs[ev.key][1] * k * fy }));
         onMoveEnd?.(g.dataset.id);
       } else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onSelect?.(g.dataset.id); }
       else if (ev.key === 'Escape') onSelect?.(null);

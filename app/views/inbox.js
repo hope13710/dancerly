@@ -28,6 +28,8 @@ function describe(item, names) {
   if (item.kind === 'join_approved') return `${who} let you into <b>${project}</b>`;
   if (item.kind === 'added_to_project') return `${who} added you to <b>${project}</b>`;
   if (item.kind === 'ownership_transferred') return `${who} made you the owner of <b>${project}</b>`;
+  // One a session of changes at most (migration 087): see where you stand now.
+  if (item.kind === 'formations_changed') return `${who} changed the formations in <b>${project}</b>`;
   // Written on schedule before practice: from dancerly, not a person.
   if (item.kind === 'recap_shared' && !item.actor_id) return `Your team’s recap for <b>${project}</b> is ready. Have a look before practice.`;
   if (item.kind === 'recap_shared') return `${who} shared a recap in <b>${project}</b>`;
@@ -48,6 +50,7 @@ function describe(item, names) {
 function hrefFor(item) {
   if (item.kind === 'joined' || item.kind === 'join_request' || item.kind === 'ownership_transferred') return `/app/p/${item.project_id}/people`;
   if (item.kind === 'recap_shared') return `/app/recaps/${item.recap_id}`;
+  if (item.kind === 'formations_changed') return `/app/p/${item.project_id}/formations`;
   if (item.kind === 'page_mention') return `/app/p/${item.project_id}/pages/${item.page_id}`;
   if (item.request_id) return `/app/p/${item.project_id}/requests/${item.request_id}`;
   if (item.notes) return `/app/p/${item.project_id}/v/${item.notes.video_id}?take=${item.notes.takes?.number ?? ''}&note=${item.note_id}`;
@@ -82,7 +85,7 @@ export async function renderInbox() {
   ]);
   if (error) throw error;
   // A note or take deleted since then leaves nothing to open; one being dismissed right now is already gone.
-  const live = items.filter((i) => !pendingDismiss.has(i.id) && (i.kind === 'joined' || i.kind === 'join_request' || i.kind === 'join_approved' || i.kind === 'added_to_project' || i.kind === 'ownership_transferred' || i.notes || i.takes || i.recaps || i.requests || i.project_pages));
+  const live = items.filter((i) => !pendingDismiss.has(i.id) && (i.kind === 'joined' || i.kind === 'join_request' || i.kind === 'join_approved' || i.kind === 'added_to_project' || i.kind === 'ownership_transferred' || i.kind === 'formations_changed' || i.notes || i.takes || i.recaps || i.requests || i.project_pages));
   const names = await namesFor(live.map((i) => i.actor_id));
   let unread = Math.max(0, (unreadCount || 0) - items.filter((i) => pendingDismiss.has(i.id) && !i.read_at).length);
 

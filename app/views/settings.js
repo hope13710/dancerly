@@ -1,5 +1,5 @@
 // Settings: your account, what you get notified about, the projects you're in, and your plan.
-import { sb, $, $$, esc, toast, friendlyError, projectMark, avatar, wireImagePicker, rememberPhotos } from '../client.js';
+import { sb, $, $$, esc, toast, friendlyError, projectMark, avatar, wireImagePicker, rememberPhotos, schema } from '../client.js';
 import { ctx } from '../ctx.js';
 import { openHelp } from '../help.js';
 import { ic } from '../icons.js';
@@ -20,7 +20,8 @@ const KINDS = [
   ['added_to_project', 'Someone adds you to a project', 'When a teammate adds you to another of their projects.'],
   ['ownership_transferred', 'A project is handed to you', 'When another owner makes you the project owner.'],
   ['recap_shared', 'Recaps shared with you', 'When someone shares an AI recap to a project.'],
-  ['request', 'Assignments', 'When someone gives you an assignment, and its reminders.']
+  ['request', 'Assignments', 'When someone gives you an assignment, and its reminders.'],
+  ['formations', 'Formation changes', 'When someone changes where everyone stands. One at most each time they edit.']
 ];
 // Email follow-ups by group (send-emails function). Same defaults as the server.
 const EMAIL_GROUPS = [
@@ -33,7 +34,8 @@ const EMAIL_GROUPS = [
   ['note_resolved', 'Your notes get fixed', 'instant', 'note_resolved'],
   ['joined', 'Someone joins', 'digest', 'joined'],
   ['added', 'Added to a project', 'instant', 'added_to_project'],
-  ['recap_shared', 'Recaps shared with you', 'digest', 'recap_shared']
+  ['recap_shared', 'Recaps shared with you', 'digest', 'recap_shared'],
+  ['formations', 'Formation changes', 'digest', 'formations']
 ];
 const EMAIL_CHOICES = [['instant', 'Right away'], ['digest', 'Morning summary'], ['off', 'Off']];
 
@@ -115,12 +117,12 @@ export async function renderSettings(section = 'account') {
     return {
       html: `<section class="panel">
         <div class="panel-head"><div><h2>Inbox notifications</h2><p class="muted">Choose what shows up in your Inbox. Changes apply from now on.</p></div></div>
-        <div class="list flush">${KINDS.map(([k, title, hint]) => `<label class="row toggle-row"><span class="row-main"><span class="row-title">${title}</span><span class="row-meta">${hint}</span></span>
+        <div class="list flush">${KINDS.filter(([k]) => k !== 'formations' || schema.formationMedia).map(([k, title, hint]) => `<label class="row toggle-row"><span class="row-main"><span class="row-title">${title}</span><span class="row-meta">${hint}</span></span>
           <span class="switch"><input type="checkbox" data-kind="${k}" ${prefs[k] !== false ? 'checked' : ''} /><i aria-hidden="true"></i></span></label>`).join('')}</div>
       </section>
       <section class="panel">
         <div class="panel-head"><div><h2>Email</h2><p class="muted">We only email what you haven’t seen in the app. Nothing is sent between 10 PM and 7 AM your time.</p></div></div>
-        <div class="list flush">${EMAIL_GROUPS.map(([g, title, def, inbox]) => {
+        <div class="list flush">${EMAIL_GROUPS.filter(([g]) => g !== 'formations' || schema.formationMedia).map(([g, title, def, inbox]) => {
           const blocked = inbox && prefs[inbox] === false;
           return `<label class="row toggle-row email-row"><span class="row-main"><span class="row-title">${title}</span>${blocked ? '<span class="row-meta">Turned off in your Inbox above</span>' : ''}</span>
             <select data-email="${g}" ${blocked ? 'disabled' : ''}>${EMAIL_CHOICES.map(([v, l]) => `<option value="${v}" ${(email[g] || def) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -134,7 +136,7 @@ export async function renderSettings(section = 'account') {
       </section>`,
       wire() {
         $$('[data-kind]').forEach((box) => box.addEventListener('change', async () => {
-          const next = Object.fromEntries(KINDS.map(([k]) => [k, $(`[data-kind="${k}"]`).checked]));
+          const next = { ...prefs, ...Object.fromEntries($$('[data-kind]').map((b) => [b.dataset.kind, b.checked])) };
           const { error } = await sb.from('profiles').update({ notify: next }).eq('id', state.session.user.id);
           if (error) { box.checked = !box.checked; return toast(friendlyError(error), 'error'); }
           toast('Saved.');
