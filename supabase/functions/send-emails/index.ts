@@ -30,7 +30,7 @@ const GROUP: Record<string, string> = {
   note_on_your_video: "note_on_your_video", new_take: "new_take", note_resolved: "note_resolved",
   joined: "joined", recap_shared: "recap_shared",
   join_request: "join_request", join_approved: "join_request",
-  added_to_project: "added",
+  added_to_project: "added", formations_changed: "formations",
 };
 const DEFAULTS: Record<string, string> = {
   mention: "instant", private_note: "instant", reply: "instant", request: "instant",
@@ -39,12 +39,15 @@ const DEFAULTS: Record<string, string> = {
   // A fix undone within 10 minutes deletes the notification first; instant emails wait 15.
   note_resolved: "instant",
   join_request: "instant", added: "instant",
+  // Where everyone stands changed (migration 087): one per edit session, in the morning summary.
+  formations: "digest",
 };
 const GROUP_LABEL: Record<string, string> = {
   mention: "@mention emails", private_note: "private note emails", reply: "reply emails", request: "assignment emails",
   note_on_your_video: "emails about notes on your videos", new_take: "new take emails", note_resolved: "emails about fixed notes",
   joined: "emails about people joining", recap_shared: "recap emails", digest: "morning summary emails", weekly: "weekly progress emails",
   onboarding: "getting started emails", join_request: "join request emails", added: "emails when you’re added to a project",
+  formations: "formation change emails",
 };
 const NUDGE_HOUR = 10;
 const WELCOME_DELAY_MIN = 10; // long enough to finish joining through an invite link
@@ -161,6 +164,7 @@ function describe(n: any, c: Ctx, zone: string) {
     // Everyone it was for has submitted (migration 084): time for the person who asked to review.
     case "request_all_in": return { subject: `Everyone submitted “${req?.title ?? "your assignment"}”`, line: `Everyone submitted <b>${esc(req?.title ?? "")}</b>. Time to review.`, href: reqHref, cta: "Review submissions", text: null };
     case "request_due": return { subject: `Due tomorrow: ${req?.title ?? "your assignment"}`, line: `Your assignment <b>${esc(req?.title ?? "")}</b> is due ${esc(dueLabel(req?.due_at, zone))}. You haven’t submitted yet.`, href: reqHref, cta: "Submit your video", text: null };
+    case "formations_changed": return { subject: `${who} changed the formations in ${project?.title ?? "your project"}`, line: `<b>${esc(who)}</b> changed the formations in <b>${esc(project?.title ?? "your project")}</b>`, href: `${SITE}/app/p/${n.project_id}/formations?${ref}`, cta: "See where you stand", text: null };
     default: return { subject: "New activity on dancerly", line: "New activity on dancerly", href: `${SITE}/app/inbox?${ref}`, cta: "Open dancerly", text: null };
   }
 }

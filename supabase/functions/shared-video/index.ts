@@ -1,5 +1,6 @@
 // shared-video: what a guest link (/app/s/:token) shows — one video's latest take and, if allowed, its notes;
-// or, for a Practice link (migration 061), the project's choreo video and its sections.
+// or, for a Practice link (migration 061), the project's choreo video and its sections (and the formations, when they
+// follow the choreo video); or, for a Formations link (migration 087), the formations with their music and video.
 // Read-only; a link can expire and can be turned off by whoever made it or the project owner.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -80,6 +81,7 @@ async function practiceLink(ps: any) {
   if (ps.expires_at && new Date(ps.expires_at) < new Date()) return json({ error: "This link has expired. Ask for a new one." }, 410);
   const { data: project } = await admin.from("projects").select("id, title, deleted_at, is_sample, choreo_video_id, choreo_youtube, choreo_title, choreo_bpm, choreo_count_start").eq("id", ps.project_id).maybeSingle();
   if (!project || project.deleted_at || project.is_sample) return json({ error: "This page isn’t available." }, 404);
+  if (ps.page === "formations") return formationsLink(ps, project);
   let choreo: Record<string, unknown> | null = null;
   let title = project.choreo_title ?? "";
   if (project.choreo_youtube) {
@@ -112,13 +114,88 @@ async function practiceLink(ps: any) {
     const { data: o } = await admin.from("project_members").select("user_id").eq("project_id", project.id).eq("role", "owner").limit(1).maybeSingle();
     if (o) owner = ((await admin.from("profiles").select("display_name").eq("id", o.user_id).maybeSingle()).data?.display_name ?? "").split(" ")[0] || null;
   }
+  // The formations, when they run on the choreo video's clock: a small stage beside it.
+  const plan = await loadPlan(project.id);
+  const formations = plan && (plan.media?.clock ?? "choreo") === "choreo" ? { ...plan, media: { clock: "choreo" } } : null;
   admin.from("practice_shares").update({ views: ps.views + 1 }).eq("token", ps.token).then(() => {});
   return json({
     kind: "practice",
+    formations,
     project: project.title,
     title,
     choreo,
     sections: (sections ?? []).map((r: any) => ({ id: r.id, section: r.section, counts: r.counts, t_start: Number(r.t_start), t_end: r.t_end === null ? null : Number(r.t_end), people: peopleIds(r).filter((id) => nameOf[id]).map((id) => ({ id, name: nameOf[id] })) })),
+    allow_requests: ps.allow_requests === true,
+    owner,
+    expires_at: ps.expires_at,
+  });
+}
+
+// ---------- Formations (migrations 086, 087) ----------
+const sign = async (path: string, hours = 3) => path.startsWith("public:")
+  ? path.slice("public:".length)
+  : (await admin.storage.from("takes").createSignedUrl(path, 60 * 60 * hours)).data?.signedUrl ?? null;
+
+// The plan, with the names of the people on it who are still in the project (others show as their spot number).
+async function loadPlan(projectId: string) {
+  const { data: plan } = await admin.from("formation_plans").select("stage, spots, scenes, media").eq("project_id", projectId).maybeSingle();
+  if (!plan) return null;
+  const { data: members } = await admin.from("project_members").select("user_id").eq("project_id", projectId);
+  const inProject = new Set((members ?? []).map((m: any) => m.user_id));
+  const ids = [...new Set((plan.spots ?? []).map((s: any) => s.member_id).filter((id: string | null) => id && inProject.has(id)))];
+  const { data: people } = ids.length ? await admin.from("profiles").select("id, display_name").in("id", ids) : { data: [] };
+  const names = Object.fromEntries((people ?? []).map((x: any) => [x.id, x.display_name]));
+  return { stage: plan.stage, spots: plan.spots, scenes: plan.scenes, media: plan.media ?? {}, names };
+}
+
+async function formationsLink(ps: any, project: any) {
+  const plan = await loadPlan(project.id);
+  if (!plan) return json({ error: "There are no formations here anymore." }, 404);
+  const media = plan.media ?? {};
+  // The choreo video: the clock, or the video beside the stage.
+  let choreo: Record<string, unknown> | null = null;
+  if (project.choreo_youtube) {
+    choreo = { kind: "youtube", id: project.choreo_youtube, title: project.choreo_title ?? "", bpm: project.choreo_bpm ?? null, count_start: project.choreo_count_start ?? null };
+  } else if (project.choreo_video_id) {
+    const { data: video } = await admin.from("videos").select("id, title, bpm").eq("id", project.choreo_video_id).is("deleted_at", null).maybeSingle();
+    const { data: take } = video ? await admin.from("takes").select("storage_path, count_start").eq("video_id", video.id).is("deleted_at", null).order("number", { ascending: false }).limit(1).maybeSingle() : { data: null };
+    const url = take ? await sign(take.storage_path) : null;
+    if (video && url) choreo = { kind: "file", url, title: video.title, bpm: video.bpm ?? null, count_start: take.count_start ?? null };
+  }
+  let sections: unknown[] = [];
+  if (choreo) {
+    let rows = admin.from("count_sheet_rows").select("section, t_start, t_end").eq("project_id", project.id).not("t_start", "is", null);
+    rows = project.choreo_youtube ? rows.is("video_id", null) : rows.eq("video_id", project.choreo_video_id);
+    sections = ((await rows).data ?? []).map((r: any) => ({ name: r.section || "Section", start: Number(r.t_start), end: r.t_end === null ? null : Number(r.t_end) }));
+  }
+  const music = media.music?.path ? { ...media.music, url: await sign(media.music.path) } : null;
+  // Another video in the project beside the stage: its latest take, if it's still there.
+  let ref: Record<string, unknown> | null = null;
+  if (media.ref?.kind === "video" && media.ref.video_id) {
+    const { data: video } = await admin.from("videos").select("id, title").eq("id", media.ref.video_id).eq("project_id", project.id).is("deleted_at", null).maybeSingle();
+    const { data: take } = video ? await admin.from("takes").select("storage_path").eq("video_id", video.id).is("deleted_at", null).order("number", { ascending: false }).limit(1).maybeSingle() : { data: null };
+    const url = take ? await sign(take.storage_path) : null;
+    if (url) ref = { kind: "video", url, title: video.title, offset: Number(media.ref.offset) || 0 };
+  } else if (media.ref?.kind === "youtube" && media.ref.youtube) {
+    ref = { kind: "youtube", id: media.ref.youtube, title: media.ref.title ?? "", offset: Number(media.ref.offset) || 0 };
+  } else if (media.ref?.kind) ref = { kind: media.ref.kind };
+  let owner: string | null = null;
+  if (ps.allow_requests) {
+    const { data: o } = await admin.from("project_members").select("user_id").eq("project_id", project.id).eq("role", "owner").limit(1).maybeSingle();
+    if (o) owner = ((await admin.from("profiles").select("display_name").eq("id", o.user_id).maybeSingle()).data?.display_name ?? "").split(" ")[0] || null;
+  }
+  admin.from("practice_shares").update({ views: ps.views + 1 }).eq("token", ps.token).then(() => {});
+  return json({
+    kind: "formations",
+    project: project.title,
+    plan: { stage: plan.stage, spots: plan.spots, scenes: plan.scenes },
+    names: plan.names,
+    clock: media.clock ?? (choreo ? "choreo" : "none"),
+    tempo: media.tempo ?? null,
+    choreo,
+    sections,
+    music,
+    ref,
     allow_requests: ps.allow_requests === true,
     owner,
     expires_at: ps.expires_at,
