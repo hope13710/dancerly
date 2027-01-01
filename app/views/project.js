@@ -4,6 +4,7 @@ import { thumbUrls, backfillThumbs } from '../thumbs.js';
 import { cols, schema, fmtFine, notChoreo, canShareLinks, Unavailable, isMissingRow } from '../client.js';
 import { sb, $, $$, esc, timeAgo, toast, friendlyError, dialog, actionSheet, withUploadBar, wasCanceled, loadMembers, avatar, projectMark, wireImagePicker, TAKE_BUCKET, isPublicMedia } from '../client.js';
 import { ctx } from '../ctx.js';
+import { formationsRow, loadPlan, canEditFormations } from './formations.js';
 import { NOTE_SELECT, noteRow, tabs, empty, namesFor, projectGoal, daysUntil, daysLabel, nameMatches } from './shared.js';
 import { loadGroups, groupsSection, wireGroups } from './groups.js';
 import { memberWelcome, sampleOffer, samplePeek, track, seen, markSeen, onboarding } from '../onboarding.js';
@@ -105,7 +106,7 @@ export async function restoreFromTrash(kind, id, after = () => {}) {
 // Shared header + tabs for every project screen.
 export async function loadProject(projectId) {
   const [{ data: project, error }, members] = await Promise.all([
-    sb.from('projects').select(cols('id, title, image_url, is_sample, created_at, created_by, target_event_id, allow_share_cards, auto_recap, choreo_video_id, choreo_youtube, choreo_title, choreo_bpm, choreo_count_start, members_share_practice, members_share_links')).eq('id', projectId).single(),
+    sb.from('projects').select(cols('id, title, image_url, is_sample, created_at, created_by, target_event_id, allow_share_cards, auto_recap, choreo_video_id, choreo_youtube, choreo_title, choreo_bpm, choreo_count_start, members_share_practice, members_share_links, members_edit_formations')).eq('id', projectId).single(),
     loadMembers(projectId)
   ]);
   if (isMissingRow(error)) throw new Unavailable('This project isn’t available', 'It may have been deleted or moved to the Trash, or you’re no longer in it.', ['/app/projects', 'Go to Projects']);
@@ -152,7 +153,7 @@ export async function renderProject(projectId) {
     notChoreo(sb.from('videos').select('id, title, created_at, created_by, takes(id, number, created_at, storage_path, thumb_path, project_id, video_id), notes(status)')).eq('project_id', projectId).order('created_at', { ascending: false })
   ]);
   if (vErr) throw vErr;
-  const choreo = await loadChoreo(p.project);
+  const [choreo, formationPlan] = await Promise.all([loadChoreo(p.project), loadPlan(projectId)]);
   setCrumbs([['Projects', '/app/projects'], [p.project.title]]);
   // The sample is its creator's sandbox: they can always clear it out, even after handing ownership away.
   const sampleMine = p.project.is_sample && p.project.created_by === p.me;
@@ -160,9 +161,10 @@ export async function renderProject(projectId) {
   const zones = schema.choreo && (choreo || !p.project.is_sample);
   view.innerHTML = `<section class="page">
     ${projectHead(p, 'videos', `<button class="btn" data-invite>Invite</button><button class="btn primary" data-new-video>${ic('upload')}Upload video</button>`)}
-    ${zones ? `<div class="panel-head video-zone-head"><div><h2>Choreo</h2><p class="muted">The original you learn from. Loop a section, slow it down, mirror it.</p></div></div>
+    ${zones ? `<div class="panel-head video-zone-head"><div><h2>Choreo</h2><p class="muted">${schema.formations ? 'The original you learn from, and where everyone stands.' : 'The original you learn from. Loop a section, slow it down, mirror it.'}</p></div></div>
     ${choreo ? choreoCard({ projectId, choreo, canEdit: canChoreo(p) })
       : `<div class="choreo-hint"><span>${ic('loop')}<span>${canChoreo(p) ? 'Add the video your team learns from: a YouTube link or a video file.' : 'No choreo video yet. The project owner can add one.'}</span></span>${canChoreo(p) ? '<button class="btn small" data-add-choreo>Add a choreo video</button>' : ''}</div>`}
+    ${schema.formations && (formationPlan || canEditFormations(p)) ? formationsRow(projectId, formationPlan) : ''}
     <div class="panel-head video-zone-head"><div><h2>Takes</h2><p class="muted">Videos your team films. Pause on any moment and leave feedback.</p></div></div>` : ''}
     ${videos.length ? `<div class="video-list">${videos.map((v) => {
       const takes = [...v.takes].sort((a, b) => b.number - a.number);
@@ -372,6 +374,10 @@ export async function renderProjectSettings(projectId) {
           : `<label class="row toggle-row"><span class="row-main"><span class="row-title">Members can share the Practice page</span><span class="row-meta">When it’s off, only you can make a Practice link. Anyone on the project can share takes.</span></span>
           <span class="switch"><input type="checkbox" data-members-share-practice ${p.project.members_share_practice ? 'checked' : ''} /><i aria-hidden="true"></i></span></label>`}
       </section>` : ''}
+      ${p.isOwner && schema.formations ? `<section class="panel">
+        <label class="row toggle-row"><span class="row-main"><span class="row-title">Members can change formations</span><span class="row-meta">Anyone on the project can move dancers, add formations, and change who’s where. When it’s off, only you can; everyone still sees them.</span></span>
+          <span class="switch"><input type="checkbox" data-members-edit-formations ${p.project.members_edit_formations ? 'checked' : ''} /><i aria-hidden="true"></i></span></label>
+      </section>` : ''}
       ${p.isOwner && !p.project.is_sample && schema.shareCards ? `<section class="panel">
         <label class="row toggle-row"><span class="row-main"><span class="row-title">Members can share progress cards</span><span class="row-meta">Anyone on the project can turn its takes into a progress image for Instagram and the like. Turn this off for choreography that’s secret until a show or competition.</span></span>
           <span class="switch"><input type="checkbox" data-share-cards ${p.project.allow_share_cards !== false ? 'checked' : ''} /><i aria-hidden="true"></i></span></label>
@@ -412,6 +418,12 @@ export async function renderProjectSettings(projectId) {
     const { error } = await sb.from('projects').update({ members_share_links: on }).eq('id', projectId);
     if (error) { event.target.checked = !on; return toast(friendlyError(error), 'error'); }
     toast(on ? 'Members can share with a link now.' : 'Only you can share with a link now.');
+  });
+  $('[data-members-edit-formations]')?.addEventListener('change', async (event) => {
+    const on = event.target.checked;
+    const { error } = await sb.from('projects').update({ members_edit_formations: on }).eq('id', projectId);
+    if (error) { event.target.checked = !on; return toast(friendlyError(error), 'error'); }
+    toast(on ? 'Everyone on the project can change formations now.' : 'Only you can change formations now.');
   });
   $('[data-members-share-practice]')?.addEventListener('change', async (event) => {
     const on = event.target.checked;

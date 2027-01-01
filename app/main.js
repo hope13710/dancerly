@@ -23,6 +23,7 @@ import { renderShared } from './views/share.js';
 import { renderProjectPages, renderPage } from './views/pages.js';
 import { renderProjectOverview } from './views/overview.js';
 import { renderPractice, chooseChoreo } from './views/practice.js';
+import { renderFormations } from './views/formations.js';
 import { newRecap } from './views/recaps.js';
 import { renderProjects, createProject, renderProject, renderProjectNotes, renderProjectPeople, renderProjectSettings, createVideo, showInvite } from './views/project.js';
 import { ic } from './icons.js';
@@ -65,6 +66,7 @@ const routes = [
   // The count sheet is gone: its sections live in Practice.
   { re: /^\/app\/p\/([0-9a-f-]{36})\/counts\/?$/, render: (id) => navigate(`/app/p/${id}/practice`, { replace: true }) },
   { re: /^\/app\/p\/([0-9a-f-]{36})\/practice\/?$/, render: renderPractice },
+  { re: /^\/app\/p\/([0-9a-f-]{36})\/formations\/?$/, render: renderFormations },
   { re: /^\/app\/p\/([0-9a-f-]{36})\/pages\/?$/, render: renderProjectPages },
   { re: /^\/app\/p\/([0-9a-f-]{36})\/pages\/([0-9a-f-]{36})\/?$/, render: renderPage },
   { re: /^\/app\/p\/([0-9a-f-]{36})\/requests\/?$/, render: renderProjectRequests },
@@ -287,7 +289,7 @@ function renderChrome() {
   // Signed out (log in, sign up), the logo leads back to the landing page; signed in, to Home.
   $$('a.brand').forEach((a) => { a.setAttribute('href', signedIn ? '/app' : '/'); a.toggleAttribute('data-link', signedIn); });
   // Detail screens (the review) get the whole phone screen; the back link leads out.
-  document.body.classList.toggle('is-review', /\/v\/|\/practice\/?$/.test(location.pathname));
+  document.body.classList.toggle('is-review', /\/v\/|\/(practice|formations)\/?$/.test(location.pathname));
   $('[data-sidebar]').hidden = !signedIn;
   $('[data-tabbar]').hidden = !signedIn;
   $('[data-bell]').hidden = !signedIn;

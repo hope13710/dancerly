@@ -214,7 +214,7 @@ export async function setChoreo(projectId, { videoId = null, youtube = null, tit
 }
 
 // ---------- Players: one small interface over a <video> and a YouTube embed ----------
-function filePlayer(host, src) {
+export function filePlayer(host, src) {
   host.innerHTML = `<video class="practice-video" playsinline preload="metadata" src="${esc(src)}"></video>`;
   const v = host.querySelector('video');
   const listeners = new Set();
@@ -252,7 +252,7 @@ function loadYouTubeApi() {
   });
   return ytApi;
 }
-function youtubePlayer(host, id, onError) {
+export function youtubePlayer(host, id, onError) {
   host.innerHTML = '<div class="practice-yt"><div data-yt></div></div>';
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => f());
@@ -383,7 +383,7 @@ export async function renderPractice(projectId, guest = null) {
   <section class="review practice${guest ? ' is-guest-practice' : ''}">
     <header class="review-head">
       <div><p class="practice-eyebrow"><span class="choreo-badge">Choreo</span><span class="muted">${guest ? `Shared with you · ${esc(p.project.title)}` : esc(p.project.title)}${choreo.kind === 'youtube' ? ' · YouTube' : ''}</span></p><h1 data-practice-title>${esc(title)}</h1></div>
-      ${canShare || (canChoreo(p) && !guest) ? `<div class="practice-actions">${canShare ? `<button type="button" class="btn small" data-share-practice>${ic('share')}Share</button>` : ''}${canChoreo(p) && !guest ? `<button type="button" class="icon-btn more-btn" data-choreo-more aria-label="Choreo video options" title="Choreo video options">${ic('more', 'solo')}</button>` : ''}</div>` : ''}
+      ${canShare || (canChoreo(p) && !guest) || (schema.formations && !guest) ? `<div class="practice-actions">${schema.formations && !guest ? `<a class="btn small" href="${base}/formations" data-link>${ic('people')}Formations</a>` : ''}${canShare ? `<button type="button" class="btn small" data-share-practice>${ic('share')}Share</button>` : ''}${canChoreo(p) && !guest ? `<button type="button" class="icon-btn more-btn" data-choreo-more aria-label="Choreo video options" title="Choreo video options">${ic('more', 'solo')}</button>` : ''}</div>` : ''}
     </header>
     <div class="review-layout practice-layout">
       <div class="player-col" data-col>
