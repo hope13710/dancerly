@@ -80,8 +80,11 @@ const DURATION = 7.3;
 const OFFSET = 72;
 const LENGTH = 177;
 const clock = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+// The summary follows the take on screen: Take 3 fixes the note pinned on Take 2.
+const TAKE_SUMMARY = [{ take: 'Take 2', fixed: '3', open: '2' }, { take: 'Take 3', fixed: '4', open: '1' }];
 function useTake(n) {
   $$('[data-hero-takes] span').forEach((s, i) => s.classList.toggle('on', i === n));
+  $$('[data-hero-sum]').forEach((el) => { el.textContent = TAKE_SUMMARY[n][el.dataset.heroSum]; });
 }
 function stageFor(s) {
   if (!video) return;

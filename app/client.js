@@ -20,6 +20,7 @@ export const GOOGLE_G = '<svg class="g" viewBox="0 0 48 48" width="18" height="1
 export const schema = { firstRun: true, align: true, sheetTake: true };
 const missing = (error) => Boolean(error && /42703|does not exist/i.test(`${error.code} ${error.message}`));
 export async function detectSchema() {
+  const signedIn = Boolean((await sb.auth.getSession()).data.session);
   const [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, q, u, w, x, y, z, mu, pm, rr, al] = await Promise.all([
     sb.from('projects').select('is_sample').limit(1),
     sb.from('takes').select('align').limit(1),
@@ -42,9 +43,10 @@ export async function detectSchema() {
     sb.from('notes').select('edited_at').limit(1),
     sb.from('requests').select('reference_take_id').limit(1),
     // A function that exists answers "not found" for a made-up id; a missing one is PGRST202.
-    sb.rpc('delete_choreo_video', { p_video: '00000000-0000-0000-0000-000000000000' }),
-    sb.rpc('set_project_music', { p_project: '00000000-0000-0000-0000-000000000000', p_title: null, p_url: null }),
-    sb.rpc('notify_page_mentions', { p_page: '00000000-0000-0000-0000-000000000000', p_mentions: [] }),
+    // Signed out (a shared link, the login page) they'd only answer 401, so they're skipped: those are signed-in features.
+    signedIn ? sb.rpc('delete_choreo_video', { p_video: '00000000-0000-0000-0000-000000000000' }) : { error: null },
+    signedIn ? sb.rpc('set_project_music', { p_project: '00000000-0000-0000-0000-000000000000', p_title: null, p_url: null }) : { error: null },
+    signedIn ? sb.rpc('notify_page_mentions', { p_page: '00000000-0000-0000-0000-000000000000', p_mentions: [] }) : { error: null },
     sb.from('recap_feedback').select('reason').limit(1),
     sb.from('requests').select('reference_section_id').limit(1)
   ]);

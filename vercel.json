@@ -38,6 +38,46 @@
       "source": "/demo",
       "destination": "/app",
       "permanent": false
+    },
+    {
+      "source": "/pricing",
+      "destination": "/#pricing",
+      "permanent": false
+    },
+    {
+      "source": "/signup",
+      "destination": "/app/login?mode=signup",
+      "permanent": false
+    },
+    {
+      "source": "/sign-up",
+      "destination": "/app/login?mode=signup",
+      "permanent": false
+    },
+    {
+      "source": "/register",
+      "destination": "/app/login?mode=signup",
+      "permanent": false
+    },
+    {
+      "source": "/app/signup",
+      "destination": "/app/login?mode=signup",
+      "permanent": false
+    },
+    {
+      "source": "/login",
+      "destination": "/app/login",
+      "permanent": false
+    },
+    {
+      "source": "/signin",
+      "destination": "/app/login",
+      "permanent": false
+    },
+    {
+      "source": "/sign-in",
+      "destination": "/app/login",
+      "permanent": false
     }
   ],
   "headers": [
