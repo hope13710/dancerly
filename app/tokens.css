@@ -65,6 +65,7 @@
   --color-amber-50: #fff7e6;
   --color-amber-300: #feaf75;
   --color-amber-600: #b66c21;
+  --color-amber-700: #9a5a17;
   --color-orange-25: #fff4f0;
   --color-orange-50: #ffede5;
   --color-red-600: #c2410c;
@@ -88,7 +89,7 @@
   --color-danger-fg: var(--color-red-600);
   --color-danger-bg: var(--color-orange-25);
   --color-warning-border: #f5d9a6;
-  --color-warning-text: #6b4a12;
+  --color-warning-text: var(--color-amber-700);
   --color-danger-strong: #7c2d12;
   /* Text on a status background: fg is for dots and icons, text for words (4.5:1 on its bg). */
   --color-success-text: var(--color-green-700);
@@ -105,7 +106,7 @@
   --color-scrim: color-mix(in srgb, var(--color-neutral-950) 40%, transparent);
   --color-border-strong: var(--color-neutral-200);
   /* Form fields: a quiet fill and a firmer line, so a field reads as a field (with its label above). */
-  --color-field-bg: var(--color-neutral-0);
+  --color-field-bg: var(--color-neutral-25);
   --color-field-border: var(--color-neutral-100);
   /* Selected (a row, a chip that's on) and the accent's states. */
   --color-selected: var(--color-violet-50);
@@ -129,7 +130,7 @@
   --color-cat-performance: #e8b007;
   --color-cat-other: #8e96a3;
   /* Keyboard focus, the same ring on every control (shown with :focus-visible). */
-  --focus-ring: 0 0 0 3px rgba(91, 92, 226, 0.35);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-focus) 35%, transparent);
   /* The dark stage around video. */
   --color-stage-bg: var(--color-neutral-900);
   --color-stage-surface: var(--color-neutral-850);

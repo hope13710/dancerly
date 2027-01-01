@@ -126,7 +126,7 @@ a {
   height: 32px;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-size: var(--font-size-11);
   font-weight: 700;
   flex: none;
@@ -189,7 +189,7 @@ a {
   transform: translateY(1px);
 }
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: default;
 }
 .btn.primary {
@@ -256,7 +256,7 @@ a {
 .copy-row input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(91, 92, 226, 0.18);
+  box-shadow: var(--focus-ring);
 }
 .field small {
   color: var(--muted);
@@ -365,7 +365,7 @@ a {
   display: grid;
   place-items: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-size: var(--font-size-24);
 }
 .auth-card .btn + .btn {
@@ -448,7 +448,7 @@ a {
   height: 38px;
   border-radius: var(--radius-md);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-weight: 700;
   font-size: var(--font-size-12);
 }
@@ -496,7 +496,7 @@ a {
   display: grid;
   place-items: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-size: var(--font-size-20);
 }
 .video-list {
@@ -580,11 +580,11 @@ a {
   white-space: nowrap;
 }
 .pill.warn {
-  color: var(--warn);
+  color: var(--color-warning-text);
   background: var(--warn-soft);
 }
 .pill.ok {
-  color: var(--ok);
+  color: var(--color-success-text);
   background: var(--ok-soft);
 }
 .chev {
@@ -812,7 +812,7 @@ a {
   border-radius: 50%;
   background: var(--color-neutral-0);
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 3px rgba(91, 92, 226, 0.35);
+  box-shadow: var(--focus-ring);
   pointer-events: none;
   z-index: 3;
 }
@@ -1250,7 +1250,7 @@ a {
 .composer-field textarea:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(91, 92, 226, 0.25);
+  box-shadow: var(--focus-ring);
 }
 .mention-menu {
   position: absolute;
@@ -1543,7 +1543,7 @@ body.is-uploading .toast {
 .code-form input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(91, 92, 226, 0.18);
+  box-shadow: var(--focus-ring);
 }
 .sr-only {
   position: absolute;
@@ -2855,7 +2855,7 @@ a.row:hover {
   transform: translateX(16px);
 }
 .switch input:focus-visible + i {
-  box-shadow: 0 0 0 3px rgba(91, 92, 226, 0.25);
+  box-shadow: var(--focus-ring);
 }
 .usage {
   display: grid;
@@ -2912,7 +2912,7 @@ a.side-label[aria-current] {
   right: -1px;
   min-width: 16px;
   height: 16px;
-  font-size: 10px;
+  font-size: var(--font-size-11);
   padding: 0 var(--space-4);
 }
 .list-group .badge {
@@ -3041,7 +3041,7 @@ a.side-label[aria-current] {
   padding: var(--space-8) var(--space-16);
   border-radius: var(--radius-md);
   background: var(--warn-soft);
-  color: var(--warn);
+  color: var(--color-warning-text);
   font-size: var(--font-size-13);
   font-weight: 600;
 }
@@ -3180,7 +3180,7 @@ ul.todo.compact li {
   height: 28px;
   border-radius: var(--radius-md);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-size: var(--font-size-13);
   flex: none;
 }
@@ -3519,7 +3519,7 @@ ul.todo.compact li {
   font-weight: 600;
 }
 .due.soon {
-  color: var(--warn);
+  color: var(--color-warning-text);
   font-weight: 600;
 }
 .pill.danger {
@@ -3547,7 +3547,7 @@ ul.todo.compact li {
 }
 .banner.ok {
   background: var(--ok-soft);
-  color: var(--ok);
+  color: var(--color-success-text);
 }
 .brief {
   margin: 0 0 var(--space-12);
@@ -3576,7 +3576,7 @@ ul.todo.compact li {
 .field select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(91, 92, 226, 0.18);
+  box-shadow: var(--focus-ring);
 }
 .pick-people {
   display: grid;
@@ -4129,11 +4129,11 @@ td.ref .play {
 }
 .cell.status.s-practicing {
   background: var(--warn-soft);
-  color: var(--warn);
+  color: var(--color-warning-text);
 }
 .cell.status.s-clean {
   background: var(--ok-soft);
-  color: var(--ok);
+  color: var(--color-success-text);
 }
 @media (max-width: 900px) {
   .overview-grid {
@@ -4840,7 +4840,7 @@ html.is-drawing body {
   display: none;
 }
 .count-badge small {
-  font-size: 10px;
+  font-size: var(--font-size-11);
   color: var(--color-violet-300);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -5195,7 +5195,7 @@ body.is-guest .topbar {
   display: grid;
   place-items: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-weight: 700;
 }
 .fine.left {
@@ -5317,7 +5317,7 @@ body.is-guest .topbar {
   display: grid;
   place-items: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-size: var(--font-size-14);
 }
 .li-text {
@@ -5375,7 +5375,7 @@ body.is-guest .topbar {
 .heat-cell span {
   position: absolute;
   bottom: -17px;
-  font-size: 10px;
+  font-size: var(--font-size-11);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -5409,7 +5409,7 @@ body.is-guest .topbar {
     height: 38px;
   }
   .heat-cell span {
-    font-size: 9px;
+    font-size: var(--font-size-11);
   }
 }
 @media (max-width: 600px) {
@@ -5462,7 +5462,7 @@ body.is-guest .topbar {
 
 /* ---------- Account deletion ---------- */
 .form-note {
-  color: var(--ok);
+  color: var(--color-success-text);
   background: var(--ok-soft);
   border-radius: var(--radius-md);
   padding: var(--space-8) var(--space-12);
@@ -5479,7 +5479,7 @@ body.is-guest .topbar {
   background: var(--color-orange-25);
 }
 .btn.danger:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 .danger-zone {
@@ -5951,7 +5951,7 @@ body.in-sample .review-layout .composer-field textarea {
   display: grid;
   place-items: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-weight: 700;
   font-size: var(--font-size-20);
 }
@@ -6462,7 +6462,7 @@ button.row {
   display: grid;
   place-items: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--color-accent-text);
   font-size: var(--font-size-12);
   font-weight: 700;
 }
@@ -8141,7 +8141,7 @@ body.is-onboarding .tabbar {
   display: none;
 }
 .tabs-more summary span {
-  font-size: 10px;
+  font-size: var(--font-size-11);
 }
 .tabs-more[open] summary,
 .tabs-more summary:hover {
@@ -9108,7 +9108,7 @@ button.focus-row:focus-visible { outline: 2px solid var(--accent); outline-offse
   outline: none;
   background: var(--surface);
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(91, 92, 226, 0.18);
+  box-shadow: var(--focus-ring);
 }
 @media (max-width: 640px) {
   .known-search {
@@ -9355,7 +9355,7 @@ button.focus-row:focus-visible { outline: 2px solid var(--accent); outline-offse
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--ok-soft);
-  color: var(--ok);
+  color: var(--color-success-text);
   font-size: var(--font-size-14);
   font-weight: 500;
 }
@@ -10284,6 +10284,10 @@ body.is-guest .tabbar {
   /* Small inline targets: an invisible tap area, centered on them */
   .time-chip,
   .cat-btn,
+  .btn.small,
+  button.chip,
+  .pick-chip,
+  .chip-btn,
   .panel-head .link,
   .uploader,
   .project-head .members {
@@ -10291,6 +10295,10 @@ body.is-guest .tabbar {
   }
   .time-chip::after,
   .cat-btn::after,
+  .btn.small::after,
+  button.chip::after,
+  .pick-chip::after,
+  .chip-btn::after,
   .panel-head .link::after,
   .uploader::after,
   .project-head .members::after {
@@ -10367,7 +10375,7 @@ body.is-guest .tabbar {
 .note-actions .note-more > summary.mini { min-width: 30px; padding: 0 var(--space-8); }
 @media (pointer: coarse) {
   .note-actions .mini, .note-actions .note-more > summary.mini { position: relative; min-height: 32px; }
-  .note-actions .mini::after { content: ""; position: absolute; inset: -6px -2px; }
+  .note-actions .mini::after { content: ""; position: absolute; inset: -7px -2px; }
 }
 
 /* Focus areas: each bar is its category's color; solid is open now, the light part is fixed in this range. */
@@ -11038,11 +11046,11 @@ a.ref[data-kind="page"], .ref-menu-icon[data-kind="page"] { --ref-ic: url("data:
 /* Keyboard focus: the same ring on every control, only when focus came from the keyboard (as GitHub and Apple do).
    :where() keeps it at zero specificity, so a component's own focus style still wins. */
 :where(a, button, summary, [role="button"], [role="link"], [role="tab"], [role="option"], [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 :where(input, select, textarea):focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-focus);
   outline-offset: 0;
 }
 :where(button, .btn, [role="button"]):active:not(:disabled) { transition-duration: var(--duration-fast); }
@@ -11146,21 +11154,22 @@ button.chip[aria-pressed="true"], button.chip[aria-checked="true"], .pick-chip:h
    iPhones don't zoom in. */
 :where(.field, .dialog-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
   min-height: var(--control-lg);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
-  transition: border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+  background: var(--color-field-bg);
+  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
 }
 :where(.field, .dialog-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):hover { border-color: var(--color-neutral-200); }
 :where(.field, .dialog-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):focus {
   border-color: var(--color-accent);
+  background: var(--color-surface);
   box-shadow: var(--focus-ring);
   outline: none;
 }
 
 /* Banners: one shape; the tone is the color. */
 .banner { border-radius: var(--radius-lg); border: 1px solid transparent; }
-.banner.ok { background: var(--color-success-bg); color: var(--color-success-fg); border-color: transparent; }
+.banner.ok { background: var(--color-success-bg); color: var(--color-success-text); border-color: transparent; }
 .banner.warn { background: var(--color-amber-50); border-color: var(--color-warning-border); color: var(--color-warning-text); }
 
 /* Toasts: above everything but the photo viewer. */
@@ -11231,7 +11240,7 @@ main h2 { letter-spacing: var(--tracking-title); }
 .fm-video { aspect-ratio: 16 / 9; max-height: 26vh; width: min(100%, calc(26vh * 16 / 9)); justify-self: center; }
 .fm-side .btn { background: var(--dark-3); color: var(--color-neutral-0); border-color: color-mix(in srgb, var(--color-neutral-0) 14%, transparent); }
 .fm-side .btn:hover { background: var(--color-neutral-700); }
-.fm-side .btn:disabled { opacity: 0.4; }
+.fm-side .btn:disabled { opacity: 0.5; }
 .fm-stage-box {
   position: relative;
   border-radius: var(--radius-lg);
@@ -11297,7 +11306,7 @@ main h2 { letter-spacing: var(--tracking-title); }
 .fm-edit-group { display: inline-flex; align-items: center; gap: var(--space-2); }
 .fm-edit-group > button:not(.btn) { min-width: var(--control-md); min-height: var(--control-md); }
 .fm-shift { font-weight: 700; font-variant-numeric: tabular-nums; }
-.fm-edit-group button:disabled { opacity: 0.35; background: none; }
+.fm-edit-group button:disabled { opacity: 0.5; background: none; }
 .fm-redo .ic { transform: scaleX(-1); }
 .fm-add { margin-left: var(--space-4); }
 
