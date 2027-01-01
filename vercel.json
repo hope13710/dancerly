@@ -25,6 +25,10 @@
       "destination": "/api/join-preview?code=:code"
     },
     {
+      "source": "/lab/formations",
+      "destination": "/lab/formations/index.html"
+    },
+    {
       "source": "/app",
       "destination": "/app/index.html"
     },
@@ -81,6 +85,15 @@
     }
   ],
   "headers": [
+    {
+      "source": "/lab/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/samples/(.*)",
       "headers": [

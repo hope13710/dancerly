@@ -4,5 +4,7 @@ Allow: /
 # The app, invite links, and shared videos are private to each team.
 Disallow: /app/
 Disallow: /workspace.html
+# Lab pages are previews, not the product.
+Disallow: /lab/
 
 Sitemap: https://dancerly.app/sitemap.xml

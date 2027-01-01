@@ -13,6 +13,7 @@ const resolveRequestPath = (requestPath) => {
   if (requestPath === '/demo' || requestPath === '/demo/') return 'app/index.html';
   // The real app is a single page: every /app route without a file extension loads app/index.html.
   if (/^\/app(\/[^.]*)?$/.test(requestPath)) return 'app/index.html';
+  if (/^\/lab\/formations\/?$/.test(requestPath)) return 'lab/formations/index.html';
   if (requestPath === '/terms' || requestPath === '/privacy') return `${requestPath.slice(1)}.html`;
   // The build copies public/ to the site root; locally, serve it from there.
   if (requestPath.startsWith('/samples/') || requestPath.startsWith('/splash/') || requestPath.startsWith('/fonts/') || /^\/(robots\.txt|site\.webmanifest|favicon\.svg|icon-192\.png|icon-maskable-(192|512)\.png|\.well-known\/security\.txt)$/.test(requestPath)) return `public${requestPath}`;

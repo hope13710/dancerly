@@ -10,6 +10,8 @@ await rm('dist', { recursive: true, force: true });
 await mkdir('dist');
 await Promise.all(files.map((file) => cp(file, `dist/${file}`)));
 await cp('app', 'dist/app', { recursive: true });
+// Lab: features being tried out before they join the app (not indexed, not linked).
+await cp('lab', 'dist/lab', { recursive: true });
 await cp('public', 'dist', { recursive: true });
 await writeFile('dist/sitemap.xml', await buildSitemap());
 // The deployed version: the app compares it with the one it started with (app/update.js).
