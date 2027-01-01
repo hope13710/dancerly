@@ -11527,3 +11527,41 @@ main h2 { letter-spacing: var(--tracking-title); }
 }
 .fm-note-tag svg { width: 13px; height: 13px; }
 .fm-note-tag:hover { background: color-mix(in srgb, var(--color-neutral-500) 22%, transparent); }
+
+/* Formations: the Music tab, and exporting as a video (migration 087) */
+.fm-clock-host { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.fm-choices { display: grid; gap: var(--space-6); }
+.fm-choice {
+  display: flex; align-items: flex-start; gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid color-mix(in srgb, var(--color-neutral-0) 12%, transparent); border-radius: var(--radius-md);
+  background: var(--dark-3); cursor: pointer;
+}
+.fm-choice.on { border-color: var(--color-violet-400); background: color-mix(in srgb, var(--color-violet-400) 14%, var(--dark-3)); }
+.fm-choice.off { opacity: 0.55; cursor: default; }
+.fm-side .fm-choice input { width: auto; min-height: 0; margin-top: var(--space-2); padding: 0; accent-color: var(--color-violet-400); }
+.fm-choice span { display: grid; gap: var(--space-2); min-width: 0; }
+.fm-choice b { color: var(--color-neutral-0); font-size: var(--font-size-13); }
+.fm-choice small { overflow-wrap: anywhere; }
+.fm-music-row { display: flex; align-items: center; gap: var(--space-12); }
+.fm-side .fm-music-row .link-btn { margin: 0; align-self: center; }
+.fm-music-row .btn { display: inline-flex; align-items: center; gap: var(--space-6); }
+.fm-tempo { display: flex; align-items: center; gap: var(--space-6); }
+.fm-bpm { position: relative; flex: 1; min-width: 0; }
+.fm-side .fm-bpm input { padding-right: var(--space-40); }
+.fm-bpm small { position: absolute; right: var(--space-8); top: 50%; transform: translateY(-50%); pointer-events: none; }
+.fm-tempo .btn { flex: none; }
+.fm-count1 { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); font-size: var(--font-size-12); }
+.fm-count1 b { color: var(--color-neutral-0); font-variant-numeric: tabular-nums; }
+.fm-offset { display: flex; align-items: center; gap: var(--space-6); font-size: var(--font-size-12); color: var(--color-neutral-300); }
+.fm-offset output { min-width: 52px; text-align: center; color: var(--color-neutral-0); font-variant-numeric: tabular-nums; }
+.fm-offset .link-btn { margin-left: auto; }
+.fm-side .fm-offset .icon-btn { width: var(--control-md); height: var(--control-md); border: 1px solid color-mix(in srgb, var(--color-neutral-0) 14%, transparent); border-radius: var(--radius-md); background: var(--dark-3); color: var(--color-neutral-0); }
+.fm-export-card { width: min(460px, 100%); }
+.fm-export-card h2 { margin: 0 0 var(--space-4); }
+.fm-export-card > p { margin: 0 0 var(--space-16); }
+.fm-export-progress { display: grid; gap: var(--space-6); margin-bottom: var(--space-12); }
+.fm-export-progress[hidden] { display: none; }
+.fm-export-progress .bar { height: 6px; border-radius: var(--radius-full); background: var(--line); overflow: hidden; }
+.fm-export-progress .bar i { display: block; width: 0; height: 100%; background: var(--accent); transition: width var(--duration-base) var(--ease); }
+.fm-export-progress span { font-size: var(--font-size-12); }

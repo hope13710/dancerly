@@ -36,6 +36,10 @@ export function shareVideo(videoId, videoTitle, opts = {}) {
 export function sharePractice(projectId, title, opts = {}) {
   return openShare({ kind: 'practice', projectId, title, ...opts });
 }
+// The Formations page, read-only (migration 087): the same kind of link as Practice's, one per project.
+export function shareFormations(projectId, title, opts = {}) {
+  return openShare({ kind: 'formations', projectId, title, ...opts });
+}
 
 const live = (l) => l && !l.revoked && (!l.expires_at || new Date(l.expires_at) > new Date());
 const DAY = 864e5;
@@ -44,9 +48,12 @@ async function openShare({ kind, videoId = null, projectId = null, title = '', i
   const me = ctx.state.session.user.id;
   const table = kind === 'take' ? 'video_shares' : 'practice_shares';
   const [col, id] = kind === 'take' ? ['video_id', videoId] : ['project_id', projectId];
-  const supportsSettings = kind === 'practice' || schema.shareLinks;
+  const supportsSettings = kind !== 'take' || schema.shareLinks;
+  // Practice and Formations links share a table (migration 087 adds which page); before 087 every link there is Practice's.
+  const page = kind === 'take' || !schema.formationMedia ? null : kind === 'formations' ? 'formations' : 'practice';
+  const onPage = (q) => (page ? q.eq('page', page) : q);
   const load = async () => {
-    const { data } = await sb.from(table).select('*').eq(col, id).eq('revoked', false).order('created_at', { ascending: false });
+    const { data } = await onPage(sb.from(table).select('*').eq(col, id).eq('revoked', false)).order('created_at', { ascending: false });
     return (data || []).find(live) || null;
   };
   let link = await load();
@@ -69,10 +76,10 @@ async function openShare({ kind, videoId = null, projectId = null, title = '', i
     const changedBy = link ? await nameOf(link.updated_by || link.created_by) : '';
     const url = link ? `${location.origin}/app/s/${link.token}` : '';
     const canEdit = mine();
-    const what = kind === 'take' ? 'the latest take' : 'the choreo video and its sections';
+    const what = kind === 'take' ? 'the latest take' : kind === 'formations' ? 'the formations with their music and video' : 'the choreo video and its sections';
     body.innerHTML = `<h2>Share with a link</h2>
       <p class="muted share-what">${esc(title)}</p>
-      <label class="row toggle-row share-toggle"><span class="row-main"><span class="row-title">Anyone with the link can watch</span><span class="row-meta">${`They see ${what}, no account needed${kind === 'practice' ? ', and can’t change anything' : ''}.`}</span></span>
+      <label class="row toggle-row share-toggle"><span class="row-main"><span class="row-title">Anyone with the link can watch</span><span class="row-meta">${`They see ${what}, no account needed${kind !== 'take' ? ', and can’t change anything' : ''}.`}</span></span>
         <span class="switch"><input type="checkbox" data-share-on ${link ? 'checked' : ''} ${link ? (canEdit ? '' : 'disabled') : (canCreate ? '' : 'disabled')} /><i aria-hidden="true"></i></span></label>
       ${link ? `${copyRow(url)}
         <div class="share-settings">
@@ -92,14 +99,14 @@ async function openShare({ kind, videoId = null, projectId = null, title = '', i
     wireCopy(body);
     $('[data-share-on]', body).addEventListener('change', async (e) => {
       if (e.target.checked) {
-        await sb.from(table).update({ revoked: true }).eq(col, id).eq('revoked', false); // an expired one, if any
-        const { data, error } = await sb.from(table).insert({ [col]: id }).select('*').single();
+        await onPage(sb.from(table).update({ revoked: true }).eq(col, id).eq('revoked', false)); // an expired one, if any
+        const { data, error } = await sb.from(table).insert({ [col]: id, ...(page ? { page } : {}) }).select('*').single();
         if (error) { e.target.checked = false; return toast(friendlyError(error), 'error'); }
         link = data;
         track('share_link_on', { kind });
         try { await navigator.clipboard.writeText(`${location.origin}/app/s/${link.token}`); toast('Link copied.'); } catch { toast('Link is on.'); }
       } else {
-        const { error } = await sb.from(table).update({ revoked: true }).eq(col, id).eq('revoked', false);
+        const { error } = await onPage(sb.from(table).update({ revoked: true }).eq(col, id).eq('revoked', false));
         if (error) { e.target.checked = true; return toast(friendlyError(error), 'error'); }
         link = null;
         track('share_link_off', { kind });
@@ -134,6 +141,12 @@ export async function renderShared(token) {
   let message = null;
   if (error) { try { message = (await error.context.json()).error; } catch { message = 'This link isn’t available.'; } }
   // A Practice link (migration 061): the Practice screen, read-only.
+  // A Formations link (migration 087): the Formations page, read-only.
+  if (!message && data?.kind === 'formations') {
+    const { renderFormations } = await import('./formations.js');
+    const done = await renderFormations(null, { ...data, token });
+    return () => { done?.(); document.body.classList.remove('is-guest'); };
+  }
   if (!message && data?.kind === 'practice') {
     const { renderPractice } = await import('./practice.js');
     const done = await renderPractice(null, { ...data, token });

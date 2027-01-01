@@ -333,12 +333,12 @@ export async function renderProjectSettings(projectId) {
   const [{ data: takeLinks }, { data: practiceLinks }] = (p.isOwner || linksTeam) && schema.shareLinks
     ? await Promise.all([
       sb.from('video_shares').select(`token, views, expires_at, revoked, created_by, video_id, videos(title)${linksTeam ? ', updated_by' : ''}`).eq('project_id', projectId).eq('revoked', false),
-      sb.from('practice_shares').select(`token, views, expires_at, revoked, created_by${linksTeam ? ', updated_by' : ''}`).eq('project_id', projectId).eq('revoked', false)
+      sb.from('practice_shares').select(`token, views, expires_at, revoked, created_by${linksTeam ? ', updated_by' : ''}${schema.formationMedia ? ', page' : ''}`).eq('project_id', projectId).eq('revoked', false)
     ])
     : [{ data: [] }, { data: [] }];
-  const links = [...(practiceLinks || []).filter(liveLink).map((l) => ({ ...l, kind: 'practice' })), ...(takeLinks || []).filter(liveLink).map((l) => ({ ...l, kind: 'take' }))];
+  const links = [...(practiceLinks || []).filter(liveLink).map((l) => ({ ...l, kind: 'practice', page: l.page || 'practice' })), ...(takeLinks || []).filter(liveLink).map((l) => ({ ...l, kind: 'take' }))];
   const names = await namesFor([...(invites || []).map((i) => i.created_by), ...links.map((l) => l.updated_by || l.created_by)]);
-  const practiceName = links.some((l) => l.kind === 'practice') ? choreoTitle(await loadChoreo(p.project)) : '';
+  const practiceName = links.some((l) => l.kind === 'practice' && l.page !== 'formations') ? choreoTitle(await loadChoreo(p.project)) : '';
   const canRevoke = (i) => p.isOwner || i.created_by === p.me;
   // A project goes to the Trash first (migration 033); the sample keeps its own Remove sample.
   const trashable = schema.projectTrash && !p.project.is_sample;
@@ -365,7 +365,7 @@ export async function renderProjectSettings(projectId) {
       </section>
       ${(p.isOwner || linksTeam) && !p.project.is_sample && schema.shareLinks ? `<section class="panel">
         <div class="panel-head"><div><h2>Shared links</h2><p class="muted">Anyone with one of these links can watch, no account needed. Turn one off and it stops opening.</p></div></div>
-        ${links.length ? `<div class="list flush">${links.map((l) => `<div class="row"><span class="row-main"><span class="row-title"><span class="share-kind ${l.kind}">${l.kind === 'practice' ? 'Practice' : 'Take'}</span> <span>${esc(l.kind === 'practice' ? practiceName : (l.videos?.title || 'Video'))}</span></span><span class="row-meta">${`${l.views} ${l.views === 1 ? 'view' : 'views'} · ${l.expires_at ? `expires ${new Date(l.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'never expires'} · last changed by ${esc(names[l.updated_by || l.created_by] || 'someone')}`}</span></span>
+        ${links.length ? `<div class="list flush">${links.map((l) => `<div class="row"><span class="row-main"><span class="row-title"><span class="share-kind ${l.kind}">${l.kind === 'practice' ? (l.page === 'formations' ? 'Formations' : 'Practice') : 'Take'}</span> <span>${esc(l.kind === 'practice' ? (l.page === 'formations' ? p.project.title : practiceName) : (l.videos?.title || 'Video'))}</span></span><span class="row-meta">${`${l.views} ${l.views === 1 ? 'view' : 'views'} · ${l.expires_at ? `expires ${new Date(l.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'never expires'} · last changed by ${esc(names[l.updated_by || l.created_by] || 'someone')}`}</span></span>
           <span class="row-side"><button class="btn small" data-copy-link="${l.token}">Copy</button>${manageLinks ? `<button class="btn small ghost" data-link-off="${l.kind}:${l.token}">Turn off</button>` : ''}</span></div>`).join('')}</div>`
           : '<p class="panel-empty">No links are on. Share a take or the Practice page from its Share button.</p>'}
         ${!p.isOwner ? (manageLinks ? '' : '<p class="fine left">Only the project owner can share with a link in this project.</p>')

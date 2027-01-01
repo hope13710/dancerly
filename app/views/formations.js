@@ -3,16 +3,19 @@
 // everyone else watches it move, their own spot marked.
 // The same surfaces as Practice and the video screen: a dark player column (choreo video, stage, controls, timeline)
 // and a side panel with the tools.
-import { sb, $, $$, esc, toast, friendlyError, schema, takeUrl } from '../client.js';
+import { sb, $, $$, esc, toast, friendlyError, schema, takeUrl, canShareLinks } from '../client.js';
 import { ctx } from '../ctx.js';
 import { ic } from '../icons.js';
 import { track } from '../onboarding.js';
 import { loadProject } from './project.js';
-import { loadChoreo, choreoTitle, filePlayer, youtubePlayer } from './practice.js';
-import { PRESETS, PALETTE, MAX_SPOTS, uid, applyPreset, presetPoints, positionsAt, sceneAt, sceneEnd, sortScenes, crowded, countLabel, beat, clock, step, snapTime, moveScene, resizeScene, planLength, newPlan, resizeStage, spotLabel, nextMove, moveWords, untilWords } from '../formation-model.js';
+import { loadChoreo, choreoTitle, filePlayer, youtubePlayer, youtubeId, wireGuestJoin } from './practice.js';
+import { PRESETS, PALETTE, MAX_SPOTS, uid, applyPreset, presetPoints, positionsAt, sceneAt, sceneEnd, sortScenes, crowded, countLabel, beat, clock, clockFine, step, snapTime, moveScene, resizeScene, planLength, newPlan, resizeStage, spotLabel, nextMove, moveWords, untilWords } from '../formation-model.js';
 import { createStage, thumb } from '../formation-stage.js';
 import { createTimeline } from '../formation-timeline.js';
 import { loadPlan } from '../formation-mini.js';
+import { mediaOf, countsFor, uploadMusic, detectTempo, createFollower, MUSIC_TYPES } from '../formation-media.js';
+import { tapTempo } from '../counts.js';
+import { offsetByMusic } from '../compare.js';
 
 const VIEW_KEY = 'looproom:formations-view';
 const VIDEO_KEY = 'looproom:formations-video';
@@ -34,27 +37,37 @@ export function formationsRow(projectId, plan) {
     <span class="chev">${ic('right', 'solo')}</span></a></div></div>`;
 }
 
-export async function renderFormations(projectId) {
+// guest: what a Formations link (/app/s/:token, migration 087) shows, from the shared-video function: this page,
+// read-only, with the music and the video beside the stage.
+export async function renderFormations(projectId, guest = null) {
   const { view, setCrumbs } = ctx;
-  const p = await loadProject(projectId);
-  const base = `/app/p/${projectId}`;
-  setCrumbs([['Projects', '/app/projects'], [p.project.title, base], ['Formations']]);
-  if (!schema.formations) {
+  const p = guest ? { project: { id: null, title: guest.project, is_sample: false, members_edit_formations: false }, members: [], me: null, isOwner: false } : await loadProject(projectId);
+  const base = guest ? null : `/app/p/${projectId}`;
+  if (!guest) setCrumbs([['Projects', '/app/projects'], [p.project.title, base], ['Formations']]);
+  if (!guest && !schema.formations) {
     view.innerHTML = `<section class="page"><div class="empty"><div class="empty-icon">${ic('people', 'solo')}</div><h2>Formations are almost here</h2><p>This part of dancerly is still being switched on. Try again in a little while.</p><a class="btn" href="${base}" data-link>Back to the project</a></div></section>`;
     return null;
   }
-  const [choreo, row] = await Promise.all([loadChoreo(p.project), loadPlan(projectId)]);
-  const canEdit = canEditFormations(p);
+  const [choreo, row] = guest
+    ? [guest.choreo ? (guest.choreo.kind === 'youtube' ? { kind: 'youtube', id: guest.choreo.id, title: guest.choreo.title || '' }
+      : { kind: 'file', url: guest.choreo.url, video: { id: null, title: guest.choreo.title || 'Choreo video', bpm: guest.choreo.bpm }, take: { id: null, count_start: guest.choreo.count_start } }) : null,
+    { ...guest.plan, media: { clock: guest.clock, music: guest.music, tempo: guest.tempo, ref: guest.ref }, version: 0 }]
+    : await Promise.all([loadChoreo(p.project), loadPlan(projectId)]);
+  const canEdit = !guest && canEditFormations(p);
   const me = p.me;
-  const names = Object.fromEntries(p.members.map((m) => [m.user_id, m.name]));
+  const names = guest ? (guest.names || {}) : Object.fromEntries(p.members.map((m) => [m.user_id, m.name]));
+  const canShare = !guest && schema.shareLinks && schema.formationMedia && !p.project.is_sample && canShareLinks(p.project, p.isOwner);
+  const signedIn = Boolean(ctx.state.session);
 
   // Counts and sections come from the choreo video, as set in Practice.
   const has = (v) => v !== null && v !== undefined;
-  const counts = !choreo ? null : choreo.kind === 'file'
-    ? (choreo.video.bpm && has(choreo.take.count_start) ? { bpm: Number(choreo.video.bpm), start: Number(choreo.take.count_start) } : null)
-    : (p.project.choreo_bpm && has(p.project.choreo_count_start) ? { bpm: Number(p.project.choreo_bpm), start: Number(p.project.choreo_count_start) } : null);
+  const choreoCounts = !choreo ? null : guest ? (guest.choreo.bpm && has(guest.choreo.count_start) ? { bpm: Number(guest.choreo.bpm), start: Number(guest.choreo.count_start) } : null)
+    : choreo.kind === 'file'
+      ? (choreo.video.bpm && has(choreo.take.count_start) ? { bpm: Number(choreo.video.bpm), start: Number(choreo.take.count_start) } : null)
+      : (p.project.choreo_bpm && has(p.project.choreo_count_start) ? { bpm: Number(p.project.choreo_bpm), start: Number(p.project.choreo_count_start) } : null);
   let sections = [];
-  if (choreo) {
+  if (guest) sections = (guest.sections || []).sort((a, b) => a.start - b.start).map((s, i, list) => ({ ...s, end: s.end ?? list[i + 1]?.start ?? null }));
+  else if (choreo) {
     const videoId = choreo.kind === 'file' ? choreo.video.id : null;
     const { data } = await sb.from('count_sheet_rows').select(`section, video_id, t_start${schema.sectionEnd ? ', t_end' : ''}`).eq('project_id', projectId);
     sections = (data || []).filter((r) => r.t_start !== null && (videoId ? r.video_id === videoId : !r.video_id))
@@ -64,6 +77,11 @@ export async function renderFormations(projectId) {
   }
 
   if (!row) return renderStart({ p, projectId, canEdit, choreo });
+
+  // What the formations play to, and the video beside the stage (migration 087).
+  let media = mediaOf(row.media, Boolean(choreo));
+  let counts = countsFor(media, choreoCounts);
+  const shownSections = () => (media.clock === 'choreo' ? sections : []);
 
   // ---------- State ----------
   let plan = { stage: row.stage, spots: row.spots, scenes: row.scenes };
@@ -77,13 +95,15 @@ export async function renderFormations(projectId) {
   let saveTimer = 0;
   let side = canEdit ? 'formation' : 'dancers';
   let stageView = read(VIEW_KEY, canEdit ? 'audience' : 'dancer') === 'dancer' ? 'dancer' : 'audience';
-  let showVideo = Boolean(choreo) && read(VIDEO_KEY, matchMedia('(min-width: 901px)').matches ? '1' : '0') === '1';
+  let showVideo = read(VIDEO_KEY, matchMedia('(min-width: 901px)').matches ? '1' : '0') === '1';
+  const hasVideo = () => media.ref.kind !== 'none';
   const cleanups = [];
-  const doc = () => ({ ...plan, counts, sections });
+  const doc = () => ({ ...plan, counts, sections: shownSections() });
 
-  view.innerHTML = `<section class="review formations">
+  view.innerHTML = `${guest ? `<div class="guest-bar practice-guest-bar"><a class="guest-brand" href="/?ref=formations-share" aria-label="dancerly home"><img class="brand-logo" src="/logo-wordmark.png" alt="dancerly" width="542" height="128" /></a><span class="spacer"></span><a class="btn small ghost" href="${signedIn ? '/app' : '/?ref=formations-share'}">${signedIn ? 'Open dancerly' : 'What’s dancerly?'}</a></div>` : ''}
+  <section class="review formations${guest ? ' is-guest-practice' : ''}">
     <header class="review-head">
-      <div><p class="practice-eyebrow"><span class="choreo-badge fm-badge">Formations</span><span class="muted">${esc(p.project.title)}${choreo ? ` · ${esc(choreoTitle(choreo))}` : ''}</span></p>
+      <div><p class="practice-eyebrow"><span class="choreo-badge fm-badge">Formations</span><span class="muted" data-eyebrow>${guest ? `Shared with you · ${esc(p.project.title)}` : esc(p.project.title)}</span></p>
         <h1>Formations</h1></div>
       <div class="practice-actions">
         <span class="fm-status muted" data-status aria-live="polite"></span>
@@ -91,19 +111,22 @@ export async function renderFormations(projectId) {
           <button type="button" data-view="audience" aria-selected="${stageView === 'audience'}" title="The audience at the bottom, as you see it from the front">Audience view</button>
           <button type="button" data-view="dancer" aria-selected="${stageView === 'dancer'}" title="Turned around: left and right as the dancers have them on stage">Dancer view</button>
         </div>
-        ${choreo ? `<a class="btn small fm-to-practice" href="${base}/practice" data-link aria-label="Practice">${ic('loop')}<span>Practice</span></a>` : ''}
+        ${choreo && !guest ? `<a class="btn small fm-to-practice" href="${base}/practice" data-link aria-label="Practice">${ic('loop')}<span>Practice</span></a>` : ''}
+        ${guest ? '' : `<button type="button" class="btn small fm-export" data-export aria-label="Export as a video" title="Export as a video">${ic('download')}<span>Export</span></button>`}
+        ${canShare ? `<button type="button" class="btn small" data-share aria-label="Share">${ic('share')}<span class="wide-only">Share</span></button>` : ''}
       </div>
     </header>
     <div class="review-layout fm-layout">
       <div class="player-col fm-col">
         <div class="fm-view${showVideo ? ' has-video' : ''}" data-fm-view>
-          ${choreo ? `<div class="player fm-video" data-video-box ${showVideo ? '' : 'hidden'}><div class="practice-media" data-media></div></div>` : ''}
+          <div class="player fm-video" data-video-box hidden><div class="practice-media" data-media></div></div>
+          <div class="fm-clock-host" data-clock aria-hidden="true"></div>
           <div class="fm-stage-box" data-stage><p class="fm-hint" data-hint aria-live="polite"></p><p class="fm-memo" data-memo hidden></p></div>
         </div>
         <div class="controls fm-controls">
           <button type="button" class="fm-play" data-play aria-label="Play (Space)">${ic('play', 'solo')}</button>
           <span class="fm-time"><b data-now>00:00</b><span class="muted" data-len></span><em data-count></em></span>
-          ${choreo ? `<button type="button" class="toggle-btn" data-video-toggle aria-pressed="${showVideo}" title="Show the choreo video">${ic('video')}<span class="wide-only">Video</span></button>` : ''}
+          <button type="button" class="toggle-btn" data-video-toggle aria-pressed="false" title="Show the video beside the stage" hidden>${ic('video')}<span class="wide-only">Video</span></button>
           <span class="spacer"></span>
           ${canEdit ? `<span class="fm-edit-group">
             <button type="button" data-shift="-1" class="fm-shift"><span data-shift-label>−½</span></button>
@@ -121,7 +144,9 @@ export async function renderFormations(projectId) {
           ${canEdit ? '<button type="button" role="tab" data-side="formation">Formation</button>' : ''}
           <button type="button" role="tab" data-side="dancers">Dancers</button>
           ${canEdit ? '<button type="button" role="tab" data-side="stage">Stage</button>' : ''}
+          ${canEdit && schema.formationMedia ? '<button type="button" role="tab" data-side="media">Music</button>' : ''}
         </div>
+        ${guest ? '<div class="guest-join" data-guest-join></div>' : ''}
         <div class="fm-panel" data-panel></div>
       </aside>
     </div>
@@ -135,7 +160,7 @@ export async function renderFormations(projectId) {
   async function persist() {
     if (saving) { await saving; if (!dirty) return; }
     dirty = false;
-    const body = { stage: plan.stage, spots: plan.spots, scenes: plan.scenes, version: version + 1 };
+    const body = { stage: plan.stage, spots: plan.spots, scenes: plan.scenes, ...(schema.formationMedia ? { media: mediaDoc() } : {}), version: version + 1 };
     saving = sb.from('formation_plans').update(body).eq('project_id', projectId).eq('version', version).select('version');
     const { data, error } = await saving;
     saving = null;
@@ -143,7 +168,7 @@ export async function renderFormations(projectId) {
     if (!data?.length) {
       // Someone else saved first: show theirs rather than write over it.
       const latest = await loadPlan(projectId);
-      if (latest) { plan = { stage: latest.stage, spots: latest.spots, scenes: latest.scenes }; version = latest.version; past = []; future = []; restore(snapshot()); }
+      if (latest) { plan = { stage: latest.stage, spots: latest.spots, scenes: latest.scenes }; version = latest.version; past = []; future = []; restore(snapshot()); takeMedia(latest.media); }
       status('Saved');
       toast('Someone else changed the formations just now. You’re seeing their version.');
       stage.set({ stage: plan.stage, spots: plan.spots });
@@ -180,8 +205,10 @@ export async function renderFormations(projectId) {
   const undo = () => { if (!past.length) return; future.push(snapshot()); restore(past.pop()); stage.set({ stage: plan.stage, spots: plan.spots }); changed({ layout: true }); paintPanel(); };
   const redo = () => { if (!future.length) return; past.push(snapshot()); restore(future.pop()); stage.set({ stage: plan.stage, spots: plan.spots }); changed({ layout: true }); paintPanel(); };
 
-  // ---------- The clock: the choreo video when there is one, a timer otherwise ----------
+  // ---------- The clock: the choreo video, the music, or a timer ----------
+  // And beside the stage, a video that follows it: the choreo video, another video in the project, or a YouTube link.
   let player = null;
+  let follower = null;
   let internal = 0, playing = false, last = 0, frame = 0;
   const length = () => planLength(plan.scenes, player?.duration || 0);
   const now = () => (player ? player.time : internal);
@@ -207,18 +234,82 @@ export async function renderFormations(projectId) {
     if (player) player.seek(v); else internal = v;
     onTime(v);
   };
-  cleanups.push(() => { cancelAnimationFrame(frame); player?.destroy(); });
+  cleanups.push(() => { cancelAnimationFrame(frame); player?.destroy(); follower?.destroy(); });
 
-  if (choreo) {
+  // Signed links, made once per file.
+  const urls = new Map();
+  const urlFor = async (key, make) => { if (!urls.has(key)) urls.set(key, make().catch(() => null)); return urls.get(key); };
+  const choreoUrl = () => (choreo?.kind !== 'file' ? Promise.resolve(null) : guest ? Promise.resolve(choreo.url) : urlFor(`c:${choreo.take.storage_path}`, () => takeUrl(choreo.take.storage_path)));
+  const musicUrl = () => (!media.music ? Promise.resolve(null) : guest ? Promise.resolve(media.music.url || null) : urlFor(`m:${media.music.path}`, () => takeUrl(media.music.path)));
+  // The latest take of another video in the project.
+  const refVideoUrl = () => {
+    if (media.ref.kind !== 'video') return Promise.resolve(null);
+    if (guest) return Promise.resolve(media.ref.url || null);
+    return urlFor(`v:${media.ref.video_id}`, async () => {
+      const { data } = await sb.from('takes').select('storage_path').eq('video_id', media.ref.video_id).is('deleted_at', null).order('number', { ascending: false }).limit(1).maybeSingle();
+      return data ? takeUrl(data.storage_path) : null;
+    });
+  };
+  // The file the formations' time comes from, for lining a video up by the music (a YouTube video has no file here).
+  const clockFileUrl = () => (media.clock === 'choreo' ? choreoUrl() : media.clock === 'music' ? musicUrl() : Promise.resolve(null));
+  // The video beside the stage, as a file, when it is one.
+  const refFileUrl = () => (media.ref.kind === 'choreo' ? choreoUrl() : refVideoUrl());
+  const refOnClock = () => media.clock === 'choreo' && media.ref.kind === 'choreo';
+
+  let setupId = 0;
+  async function setupMedia() {
+    const id = ++setupId;
+    const at = now();
+    const wasPlaying = isPlaying();
+    if (wasPlaying) pause();
+    player?.destroy(); follower?.destroy();
+    player = null; follower = null; playing = false;
+    const box = $('[data-media]'), hidden = $('[data-clock]');
+    box.innerHTML = ''; hidden.innerHTML = '';
+    const problem = (text) => { box.innerHTML = `<div class="practice-error"><p>${text}</p></div>`; };
     try {
-      const media = $('[data-media]');
-      player = choreo.kind === 'file' ? filePlayer(media, await takeUrl(choreo.take.storage_path)) : youtubePlayer(media, choreo.id, () => {
-        media.innerHTML = '<div class="practice-error"><p>The choreo video can’t play here. The formations still do.</p></div>';
-      });
-      player.on(() => { if (isPlaying()) loop(); paintControls(); });
-      player.ready.then(() => { relayout(); paintControls(); });
+      if (media.clock === 'choreo' && choreo) {
+        const host = refOnClock() ? box : hidden;
+        const url = await choreoUrl();
+        if (id !== setupId) return;
+        player = choreo.kind === 'file' ? (url ? filePlayer(host, url) : null) : youtubePlayer(host, choreo.id, () => problem('The choreo video can’t play here. The formations still do.'));
+      } else if (media.clock === 'music') {
+        const url = await musicUrl();
+        if (id !== setupId) return;
+        player = url ? filePlayer(hidden, url) : null;
+      }
+      if (!refOnClock() && media.ref.kind !== 'none') {
+        const offErr = () => problem('This video can’t play here. The formations still do.');
+        if (media.ref.kind === 'youtube' || (media.ref.kind === 'choreo' && choreo?.kind === 'youtube')) {
+          follower = createFollower(box, { kind: 'youtube', id: media.ref.kind === 'youtube' ? media.ref.youtube : choreo.id, youtubePlayer, onError: offErr });
+        } else {
+          const url = await refFileUrl();
+          if (id !== setupId) return;
+          if (url) follower = createFollower(box, { kind: 'video', url, onError: offErr });
+          else problem(media.ref.kind === 'video' ? 'This video isn’t in the project anymore. Pick another one in Music.' : 'The video can’t play here.');
+        }
+      }
     } catch { player = null; }
+    if (id !== setupId) return;
+    if (player) {
+      player.on(() => { if (isPlaying()) loop(); paintControls(); });
+      player.ready.then(() => { if (id !== setupId) return; if (at) player.seek(at); relayout(); paintControls(); });
+    } else internal = at;
+    paintVideoBox();
+    relayout();
+    paintAll();
   }
+  function paintVideoBox() {
+    const btn = $('[data-video-toggle]');
+    btn.hidden = !hasVideo();
+    btn.setAttribute('aria-pressed', String(showVideo && hasVideo()));
+    const title = media.ref.kind === 'choreo' ? 'the choreo video' : media.ref.kind === 'youtube' ? 'the YouTube video' : 'the video';
+    btn.title = `Show ${title} beside the stage`;
+    $('[data-video-box]').hidden = !(showVideo && hasVideo());
+    $('[data-fm-view]').classList.toggle('has-video', showVideo && hasVideo());
+  }
+  // The video beside the stage keeps up with the formations (its offset: seconds after the formations' time).
+  const syncFollower = (at = now()) => follower?.sync(at + (media.ref.offset || 0), isPlaying(), 1);
 
   // ---------- Stage and timeline ----------
   const stage = createStage($('[data-stage]'), {
@@ -334,6 +425,7 @@ export async function renderFormations(projectId) {
     }
     if (selId !== lastSel) { lastSel = selId; tl?.refresh(doc(), selId); if (side === 'formation') paintPanel(); }
     tl?.setTime(at);
+    syncFollower(at);
     paintStage();
     paintControls();
   }
@@ -358,10 +450,11 @@ export async function renderFormations(projectId) {
     } else if (b.matches('[data-video-toggle]')) {
       showVideo = !showVideo;
       save(VIDEO_KEY, showVideo ? '1' : '0');
-      b.setAttribute('aria-pressed', String(showVideo));
-      $('[data-video-box]').hidden = !showVideo;
-      $('[data-fm-view]').classList.toggle('has-video', showVideo);
+      paintVideoBox();
+      syncFollower();
     } else if (b.matches('[data-side]')) { side = b.dataset.side; paintPanel(); }
+    else if (b.matches('[data-share]')) import('./share.js').then(({ shareFormations }) => shareFormations(projectId, `Formations · ${p.project.title}`, { isOwner: p.isOwner, canManage: canShareLinks(p.project, p.isOwner) }));
+    else if (b.matches('[data-export]')) exportVideo();
   });
 
   function addFormation() {
@@ -423,6 +516,7 @@ export async function renderFormations(projectId) {
     const panel = $('[data-panel]');
     if (side === 'formation' && canEdit) return paintFormation(panel);
     if (side === 'stage' && canEdit) return paintStageTab(panel);
+    if (side === 'media' && canEdit) return paintMediaTab(panel);
     return paintDancers(panel);
   }
 
@@ -475,7 +569,7 @@ export async function renderFormations(projectId) {
         </li>`;
       }).join('')}</ul>
       ${canEdit && unplaced.length ? `<p class="muted fm-side-note">${unplaced.length === 1 ? `${esc(unplaced[0].name)} doesn’t have a spot yet.` : `${unplaced.length} people in the project don’t have a spot yet.`} Pick them above, or add a spot.</p>` : ''}
-      ${!canEdit ? `<p class="muted fm-side-note">${p.project.members_edit_formations ? '' : 'The project owner sets the formations.'}</p>` : ''}`;
+      ${!canEdit && !guest ? `<p class="muted fm-side-note">${p.project.members_edit_formations ? '' : 'The project owner sets the formations.'}</p>` : ''}`;
   }
 
   function paintStageTab(panel) {
@@ -595,8 +689,264 @@ export async function renderFormations(projectId) {
     paintPanel();
   }
 
+  // ---------- Music and the video beside the stage (the Music tab) ----------
+  // Saved with the plan, but not part of undo: they're settings, not steps in the choreography.
+  const mediaDoc = () => {
+    const out = { clock: media.clock };
+    if (media.music) out.music = { path: media.music.path, name: media.music.name, duration: media.music.duration, bpm: media.music.bpm ?? null, start: media.music.start ?? 0 };
+    if (media.tempo) out.tempo = { bpm: media.tempo.bpm, start: media.tempo.start ?? 0 };
+    const r = media.ref;
+    out.ref = { kind: r.kind, offset: Math.round((r.offset || 0) * 100) / 100, ...(r.kind === 'video' ? { video_id: r.video_id, title: r.title || '' } : {}), ...(r.kind === 'youtube' ? { youtube: r.youtube, title: r.title || '' } : {}) };
+    return out;
+  };
+  function takeMedia(raw) {
+    const next = mediaOf(raw, Boolean(choreo));
+    const sameSource = next.clock === media.clock && next.music?.path === media.music?.path && next.ref.kind === media.ref.kind
+      && next.ref.video_id === media.ref.video_id && next.ref.youtube === media.ref.youtube;
+    media = next;
+    counts = countsFor(media, choreoCounts);
+    if (!sameSource) setupMedia();
+  }
+  // A change to the music or video: saved like any other, the player set up again when the source changed.
+  function changedMedia({ source = false } = {}) {
+    counts = countsFor(media, choreoCounts);
+    dirty = true;
+    status('Saving…');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 700);
+    if (source) setupMedia(); else { relayout(); paintAll(); }
+    if (side === 'media') paintPanel();
+  }
+
+  let videos = null; // the project's other videos, loaded when the Music tab opens
+  let busy = null; // what the Music tab is doing right now: 'upload' | 'tempo' | 'align'
+  let busyText = '';
+  const tapper = tapTempo();
+  function paintMediaTab(panel) {
+    if (videos === null) {
+      videos = [];
+      sb.from('videos').select('id, title, kind, created_at').eq('project_id', projectId).is('deleted_at', null).order('created_at', { ascending: false }).limit(200)
+        .then(({ data }) => { videos = (data || []).filter((v) => v.kind !== 'choreo' && v.id !== p.project.choreo_video_id); if (side === 'media') paintPanel(); });
+    }
+    const m = media;
+    const choice = (value, title, hint, disabled = false) => `<label class="fm-choice${m.clock === value ? ' on' : ''}${disabled ? ' off' : ''}"><input type="radio" name="fm-clock" value="${value}" ${m.clock === value ? 'checked' : ''} ${disabled ? 'disabled' : ''} data-clock-pick /><span><b>${title}</b><small>${hint}</small></span></label>`;
+    const tempo = m.clock === 'music' ? m.music : m.tempo;
+    const refVal = m.ref.kind === 'video' ? `video:${m.ref.video_id}` : m.ref.kind;
+    const canLineUp = !refOnClock() && m.clock !== 'none' && (m.ref.kind === 'video' || (m.ref.kind === 'choreo' && choreo?.kind === 'file')) && !(m.clock === 'choreo' && choreo?.kind !== 'file');
+    panel.innerHTML = `
+      <div class="fm-side-head"><h2>Music</h2></div>
+      <div class="fm-field"><span>Play the formations to</span>
+        <div class="fm-choices" role="radiogroup" aria-label="Play the formations to">
+          ${choice('choreo', 'The choreo video', choreo ? esc(choreoTitle(choreo)) : 'Add one in Practice first', !choreo)}
+          ${choice('music', 'A music file', m.music ? `${esc(m.music.name)} · ${clock(m.music.duration || 0)}` : 'MP3, M4A, or WAV, up to 50 MB')}
+          ${choice('none', 'No sound', 'A timer, for planning before the music is ready')}
+        </div>
+        ${m.clock === 'music' || (m.music && m.clock !== 'choreo') ? `<div class="fm-music-row">
+          ${busy === 'upload' ? `<span class="muted" role="status">${esc(busyText)}</span>` : `<button type="button" class="btn small" data-music-pick>${ic('upload')}${m.music ? 'Replace' : 'Upload music'}</button>${m.music ? '<button type="button" class="link-btn" data-music-remove>Remove</button>' : ''}`}
+        </div>` : ''}
+        <input type="file" accept="${MUSIC_TYPES}" hidden data-music-file />
+      </div>
+      <div class="fm-field"><span>Counts</span>
+        ${m.clock === 'choreo'
+          ? `<p class="muted fm-side-note">${choreoCounts ? `From the choreo video: ${choreoCounts.bpm} BPM.` : 'None yet.'} Set the tempo and count 1 in <a href="${base}/practice" data-link>Practice</a>, and the timeline reads in counts here too.</p>`
+          : m.clock === 'music' && !m.music ? '<p class="muted fm-side-note">Upload the song first.</p>'
+          : `<div class="fm-tempo">
+              <label class="fm-bpm"><span class="sr-only">Tempo in BPM</span><input type="number" inputmode="decimal" min="40" max="240" step="0.1" placeholder="BPM" value="${tempo?.bpm ?? ''}" data-bpm /><small>BPM</small></label>
+              ${m.clock === 'music' ? `<button type="button" class="btn small" data-detect ${busy ? 'disabled' : ''}>${busy === 'tempo' ? esc(busyText) : 'Find it'}</button>` : ''}
+              <button type="button" class="btn small" data-tap title="Tap along with the beat">Tap</button>
+            </div>
+            <div class="fm-count1"><span class="muted">Count 1 at <b>${clockFine(tempo?.start ?? 0)}</b></span><button type="button" class="link-btn" data-count1 title="Make where the playhead is count 1">Set to now</button></div>
+            <small class="muted">With the tempo and count 1, times read as counts and formations snap to half counts.</small>`}
+      </div>
+      <div class="fm-field"><span>Video beside the stage</span>
+        <select data-ref aria-label="Video beside the stage">
+          <option value="choreo" ${refVal === 'choreo' ? 'selected' : ''} ${choreo ? '' : 'disabled'}>The choreo video</option>
+          ${videos.length || m.ref.kind === 'video' ? `<optgroup label="Videos in this project">${videos.map((v) => `<option value="video:${v.id}" ${refVal === `video:${v.id}` ? 'selected' : ''}>${esc(v.title)}</option>`).join('')}${m.ref.kind === 'video' && !videos.some((v) => v.id === m.ref.video_id) ? `<option value="video:${m.ref.video_id}" selected>${esc(m.ref.title || 'A video')}</option>` : ''}</optgroup>` : ''}
+          <option value="youtube" ${refVal === 'youtube' ? 'selected' : ''}>A YouTube link…</option>
+          <option value="none" ${refVal === 'none' ? 'selected' : ''}>No video</option>
+        </select>
+        ${m.ref.kind === 'youtube' ? `<input data-youtube placeholder="Paste a YouTube link" value="${m.ref.youtube ? `https://youtu.be/${esc(m.ref.youtube)}` : ''}" aria-label="YouTube link" />` : ''}
+        ${!refOnClock() && m.ref.kind !== 'none' ? `<div class="fm-offset"><span>Starts</span>
+            <button type="button" class="icon-btn" data-offset="-0.1" aria-label="A tenth of a second earlier">−</button>
+            <output data-offset-out>${(m.ref.offset || 0) >= 0 ? '+' : '−'}${Math.abs(m.ref.offset || 0).toFixed(1)} s</output>
+            <button type="button" class="icon-btn" data-offset="0.1" aria-label="A tenth of a second later">+</button>
+            ${canLineUp ? `<button type="button" class="link-btn" data-lineup ${busy ? 'disabled' : ''}>${busy === 'align' ? esc(busyText) : 'Line up by the music'}</button>` : ''}
+          </div>
+          <small class="muted">${m.clock === 'none' ? 'It plays along with the timer.' : 'Muted, and kept in step with what the formations play to.'}</small>` : ''}
+      </div>`;
+  }
+  async function pickMusic(file) {
+    busy = 'upload'; busyText = 'Uploading…'; paintPanel();
+    try {
+      const up = await uploadMusic(projectId, file);
+      busyText = 'Finding the tempo…'; paintPanel();
+      let found = null;
+      try { found = await detectTempo(up.local); } catch { found = null; }
+      URL.revokeObjectURL(up.local);
+      media.music = { path: up.path, name: up.name, duration: up.duration, bpm: found?.bpm ?? null, start: found?.start ?? 0 };
+      media.clock = 'music';
+      busy = null;
+      changedMedia({ source: true });
+      toast(found ? `Music added. The tempo sounds like ${found.bpm} BPM: check it by playing, or tap along.` : 'Music added. Add the tempo to see counts.');
+      track('formations_music_added', { tempo: Boolean(found) });
+    } catch (e) {
+      busy = null; paintPanel();
+      toast(e?.message && !e.statusCode ? e.message : friendlyError(e), 'error');
+    }
+  }
+  const setTempo = (patch) => {
+    const key = media.clock === 'music' ? 'music' : 'tempo';
+    const cur = media[key] || {};
+    media[key] = { ...cur, ...patch };
+    if (key === 'tempo' && !media.tempo.bpm) media.tempo = null;
+    changedMedia();
+  };
+  if (canEdit) {
+    const panelEl = $('[data-panel]');
+    panelEl.addEventListener('change', async (ev) => {
+      const t = ev.target;
+      if (side !== 'media') return;
+      if (t.matches('[data-clock-pick]')) {
+        media.clock = t.value;
+        if (t.value === 'music' && !media.music) { paintPanel(); $('[data-music-file]', panelEl).click(); return; }
+        changedMedia({ source: true });
+      } else if (t.matches('[data-music-file]')) {
+        const file = t.files?.[0];
+        t.value = '';
+        if (file) pickMusic(file);
+        else if (!media.music) { media.clock = choreo ? 'choreo' : 'none'; paintPanel(); }
+      } else if (t.matches('[data-bpm]')) {
+        const v = Number(t.value);
+        setTempo({ bpm: v >= 40 && v <= 240 ? Math.round(v * 10) / 10 : null });
+      } else if (t.matches('[data-ref]')) {
+        const v = t.value;
+        if (v.startsWith('video:')) { const id = v.slice(6); media.ref = { kind: 'video', video_id: id, title: videos.find((x) => x.id === id)?.title || '', offset: 0 }; }
+        else if (v === 'youtube') { media.ref = { kind: 'youtube', youtube: null, offset: 0 }; paintPanel(); $('[data-youtube]', panelEl)?.focus(); return; }
+        else media.ref = { kind: v, offset: 0 };
+        if (!showVideo && media.ref.kind !== 'none') { showVideo = true; save(VIDEO_KEY, '1'); }
+        changedMedia({ source: true });
+      } else if (t.matches('[data-youtube]')) {
+        const id = youtubeId(t.value);
+        if (!id) { toast('That doesn’t look like a YouTube link.', 'error'); return; }
+        media.ref = { kind: 'youtube', youtube: id, title: '', offset: 0 };
+        if (!showVideo) { showVideo = true; save(VIDEO_KEY, '1'); }
+        changedMedia({ source: true });
+      }
+    });
+    panelEl.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('button');
+      if (!b || side !== 'media') return;
+      if (b.matches('[data-music-pick]')) $('[data-music-file]', panelEl).click();
+      else if (b.matches('[data-music-remove]')) {
+        media.music = null;
+        if (media.clock === 'music') media.clock = choreo ? 'choreo' : 'none';
+        changedMedia({ source: true });
+        toast('Music removed.');
+      } else if (b.matches('[data-detect]')) {
+        busy = 'tempo'; busyText = 'Listening…'; paintPanel();
+        try {
+          const found = await detectTempo(await musicUrl());
+          busy = null;
+          if (!found) { paintPanel(); return toast('Couldn’t hear a steady beat. Tap along instead.'); }
+          setTempo(found);
+          toast(`Sounds like ${found.bpm} BPM. Play it to check the counts.`);
+        } catch { busy = null; paintPanel(); toast('Couldn’t read this file. Tap along instead.', 'error'); }
+      } else if (b.matches('[data-tap]')) {
+        const bpm = tapper.tap();
+        b.textContent = bpm ? `${bpm} BPM` : `Tap ${tapper.count()}`;
+        if (bpm) { clearTimeout(b._t); b._t = setTimeout(() => setTempo({ bpm }), 900); }
+      } else if (b.matches('[data-count1]')) {
+        setTempo({ start: Math.round(now() * 100) / 100 });
+        toast('Count 1 set.');
+      } else if (b.matches('[data-offset]')) {
+        media.ref.offset = Math.round(((media.ref.offset || 0) + Number(b.dataset.offset)) * 10) / 10;
+        changedMedia();
+      } else if (b.matches('[data-lineup]')) {
+        busy = 'align'; busyText = 'Listening…'; paintPanel();
+        try {
+          const [a, r] = await Promise.all([clockFileUrl(), refFileUrl()]);
+          const found = a && r ? await offsetByMusic(a, r, (stage) => { busyText = stage.replace(/this take/, 'the music').replace(/the other video/, 'the video'); const x = $('[data-lineup]', panelEl); if (x) x.textContent = busyText; }, { lagFrom: -90, lagTo: 90, seconds: 150 }) : null;
+          busy = null;
+          if (found === null) { paintPanel(); return toast('Couldn’t match the music. Use − and + instead.'); }
+          media.ref.offset = Math.round(found * 100) / 100;
+          changedMedia();
+          toast('Lined up by the music.');
+        } catch { busy = null; paintPanel(); toast('Couldn’t match the music. Use − and + instead.', 'error'); }
+      }
+    });
+  }
+
+  // ---------- Export as a video ----------
+  let exporting = null;
+  async function exportVideo() {
+    if (exporting) return;
+    const { exportSupport, exportFormations } = await import('../formation-export.js');
+    const support = await exportSupport();
+    if (!support) return toast('This browser can’t make videos. Try Chrome or Edge on a computer.', 'error');
+    const refIsYoutube = media.ref.kind === 'youtube' || (media.ref.kind === 'choreo' && choreo?.kind === 'youtube');
+    const soundIsYoutube = media.clock === 'choreo' && choreo?.kind === 'youtube';
+    const hasRef = media.ref.kind !== 'none' && !refIsYoutube;
+    const el = document.createElement('dialog');
+    el.className = 'dialog';
+    el.innerHTML = `<form class="dialog-card fm-export-card" method="dialog">
+      <h2>Export as a video</h2>
+      <p class="muted">An MP4 of the stage moving in time, ${clock(length())} long. It’s made on this device; nothing is uploaded.</p>
+      <label class="check-row"><input type="checkbox" data-x-video ${hasRef ? 'checked' : 'disabled'} /> <span><b>The video beside the stage</b><small>${hasRef ? 'Side by side with the stage.' : refIsYoutube ? 'A YouTube video can’t go into an export.' : 'Pick one in Music first.'}</small></span></label>
+      <label class="check-row"><input type="checkbox" data-x-sound ${media.clock !== 'none' && !soundIsYoutube && support.audio ? 'checked' : 'disabled'} /> <span><b>Sound</b><small>${media.clock === 'none' ? 'There’s no music yet.' : soundIsYoutube ? 'The sound of a YouTube video can’t go into an export.' : support.audio ? (media.clock === 'music' ? 'The music.' : 'The choreo video’s sound.') : 'This browser can’t add sound to a video.'}</small></span></label>
+      <label class="check-row"><input type="checkbox" data-x-dancer ${stageView === 'dancer' ? 'checked' : ''} /> <span><b>Dancer view</b><small>The audience at the top, as you face them.</small></span></label>
+      <div class="fm-export-progress" data-x-progress hidden><div class="bar"><i data-x-bar></i></div><span class="muted" data-x-text>Starting…</span></div>
+      <div class="dialog-actions"><button type="button" class="btn ghost" data-x-cancel>Cancel</button><button type="button" class="btn primary" data-x-go>Export</button></div>
+    </form>`;
+    document.body.append(el);
+    el.showModal();
+    let ctrl = null;
+    const close = () => { ctrl?.abort(); el.close(); };
+    el.addEventListener('close', () => { ctrl?.abort(); el.remove(); exporting = null; });
+    $('[data-x-cancel]', el).addEventListener('click', close);
+    $('[data-x-go]', el).addEventListener('click', async (ev) => {
+      const go = ev.currentTarget;
+      go.disabled = true;
+      $$('input', el).forEach((i) => { i.disabled = true; });
+      $('[data-x-progress]', el).hidden = false;
+      const bar = $('[data-x-bar]', el), text = $('[data-x-text]', el);
+      ctrl = new AbortController();
+      exporting = ctrl;
+      if (isPlaying()) pause();
+      try {
+        const withVideo = $('[data-x-video]', el).checked;
+        const withSound = $('[data-x-sound]', el).checked;
+        const videoUrl = withVideo ? await refFileUrl() : null;
+        const soundUrl = withSound ? await clockFileUrl() : null;
+        const dancer = $('[data-x-dancer]', el).checked;
+        const res = await exportFormations({
+          plan, names, counts, me: guest ? null : me, length: length(),
+          view: dancer ? 'dancer' : 'audience',
+          title: `${p.project.title} · Formations`,
+          video: videoUrl ? { url: videoUrl, offset: refOnClock() ? 0 : media.ref.offset || 0 } : null,
+          sound: soundUrl ? { url: soundUrl } : null,
+          signal: ctrl.signal,
+          onProgress: (f) => { bar.style.width = `${Math.round(f * 100)}%`; text.textContent = f < 1 ? `Making the video… ${Math.round(f * 100)}%` : 'Done'; }
+        });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(res.blob);
+        a.download = `${p.project.title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Formations'} formations.mp4`;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+        track('formations_exported', { video: res.withVideo, sound: res.withSound });
+        el.close();
+        toast(withSound && !res.withSound ? 'Video saved, without sound: this file’s sound couldn’t be read.' : withVideo && !res.withVideo ? 'Video saved, without the video beside the stage: it couldn’t be read.' : 'Video saved to your downloads.');
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+        go.disabled = false;
+        $('[data-x-progress]', el).hidden = true;
+        $$('input', el).forEach((i) => { i.disabled = false; });
+        toast(e?.message || 'Couldn’t make the video.', 'error');
+      }
+    });
+  }
+
   // ---------- Live: someone else's saves show up here ----------
-  const channel = sb.channel(`formations:${projectId}`)
+  const channel = guest ? null : sb.channel(`formations:${projectId}`)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'formation_plans', filter: `project_id=eq.${projectId}` }, ({ new: next }) => {
       if (!next || next.version <= version || dirty || saving || dragging) return;
       plan = { stage: next.stage, spots: next.spots, scenes: next.scenes };
@@ -604,10 +954,11 @@ export async function renderFormations(projectId) {
       past = []; future = [];
       if (!plan.scenes.some((x) => x.id === selId)) selId = sortScenes(plan.scenes)[0]?.id;
       stage.set({ stage: plan.stage, spots: plan.spots });
+      if (next.media) takeMedia(next.media);
       relayout(); paintAll();
     })
     .subscribe();
-  cleanups.push(() => sb.removeChannel(channel));
+  if (channel) cleanups.push(() => sb.removeChannel(channel));
 
   // Leaving with a change not yet saved: save it now.
   const flush = () => { if (dirty) { clearTimeout(saveTimer); persist(); } tellTeam(); };
@@ -615,6 +966,8 @@ export async function renderFormations(projectId) {
   cleanups.push(() => { window.removeEventListener('pagehide', flush); flush(); });
 
   requestAnimationFrame(() => { relayout(); paintAll(); });
+  setupMedia();
+  if (guest) wireGuestJoin(guest, { page: 'formations' });
   status('');
   return () => cleanups.forEach((fn) => fn());
 }

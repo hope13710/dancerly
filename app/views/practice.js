@@ -1224,20 +1224,21 @@ export function choreoCard({ projectId, choreo, canEdit }) {
 // ---------- A Practice share link: ask to join the project ----------
 // Signed out: the button signs them in (or up) and comes back here to send it. Already in: open the project.
 // The owner approves in People, as with a take link (migration 061 lets requests come from Practice links).
-async function wireGuestJoin(guest) {
+export async function wireGuestJoin(guest, { page = 'practice' } = {}) {
+  const formations = page === 'formations';
   const host = document.querySelector('[data-guest-join]');
   if (!host) return;
   const owner = guest.owner || ('the owner');
   const project = esc(guest.project);
   const signedIn = Boolean(ctx.state.session);
-  const pitch = `<b>Want to practice with this team?</b>`;
+  const pitch = formations ? '<b>Dancing with this team?</b>' : `<b>Want to practice with this team?</b>`;
   let access = { status: 'signed_out' };
   if (signedIn) {
     const { data } = await sb.rpc('share_access', { p_token: guest.token });
     access = data || { status: 'none' };
   }
   if (access.status === 'member') {
-    host.innerHTML = `<b>You’re in this project.</b><a class="btn small primary" href="/app/p/${esc(access.project_id)}/practice" data-link>Practice in the project</a>`;
+    host.innerHTML = `<b>You’re in this project.</b><a class="btn small primary" href="/app/p/${esc(access.project_id)}/${page}" data-link>${formations ? 'Open in the project' : 'Practice in the project'}</a>`;
     return;
   }
   if (access.status === 'pending') {
@@ -1246,18 +1247,20 @@ async function wireGuestJoin(guest) {
   }
   if (!guest.allow_requests || access.status === 'closed' || access.status === 'unavailable') {
     if (signedIn) { host.remove(); return; }
-    host.innerHTML = `<b>Practice like this with your own team.</b><p>Loop the choreo section by section, and leave feedback on the exact moment of every take.</p><a class="btn small primary" href="/app/login?mode=signup&ref=practice-share">Start free</a>`;
+    host.innerHTML = formations
+      ? '<b>Plan formations like this with your own team.</b><p>Set who stands where, count by count, and everyone sees their own spot in Practice.</p><a class="btn small primary" href="/app/login?mode=signup&ref=formations-share">Start free</a>'
+      : `<b>Practice like this with your own team.</b><p>Loop the choreo section by section, and leave feedback on the exact moment of every take.</p><a class="btn small primary" href="/app/login?mode=signup&ref=practice-share">Start free</a>`;
     return;
   }
-  host.innerHTML = `${pitch}<p>${`Ask to join and ${esc(owner)} will approve it. Once you’re in, you’ll see the team’s takes and feedback too.`}</p>
+  host.innerHTML = `${pitch}<p>${formations ? `Ask to join and ${esc(owner)} will approve it. Once you’re in, your own spot is marked on the stage.` : `Ask to join and ${esc(owner)} will approve it. Once you’re in, you’ll see the team’s takes and feedback too.`}</p>
     <button type="button" class="btn small primary" data-ask-join>${`Ask to join ${project}`}</button>`;
   const send = async () => {
     const btn = host.querySelector('[data-ask-join]');
     if (btn) btn.disabled = true;
     const { data, error } = await sb.rpc('request_join', { p_token: guest.token, p_body: null, p_t: 0 });
     if (error) { if (btn) btn.disabled = false; return toast(friendlyError(error), 'error'); }
-    track('practice_share_join_request');
-    if (data?.status === 'member') return ctx.navigate(`/app/p/${data.project_id}/practice`);
+    track(formations ? 'formations_share_join_request' : 'practice_share_join_request');
+    if (data?.status === 'member') return ctx.navigate(`/app/p/${data.project_id}/${page}`);
     host.innerHTML = `<b>${`Sent to ${esc(owner)}.`}</b><p>We’ll let you know by notification and email once you’re in.</p>`;
   };
   host.querySelector('[data-ask-join]').addEventListener('click', () => {
