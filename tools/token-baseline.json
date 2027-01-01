@@ -5,5 +5,9 @@
   "raw radii (px)": 8,
   "raw box-shadows": 57,
   "raw spacing (px)": 3,
-  "!important": 20
+  "!important": 20,
+  "old aliases (--muted, --line, …)": 725,
+  "palette shades in screens": 574,
+  "raw durations": 44,
+  "raw z-index": 21
 }
