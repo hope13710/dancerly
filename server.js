@@ -6,7 +6,7 @@ import { buildSitemap } from './sitemap.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 3000);
-const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.mp4':'video/mp4', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp' };
+const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.ico':'image/x-icon', '.mp4':'video/mp4', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2' };
 const resolveRequestPath = (requestPath) => {
   if (requestPath === '/') return 'index.html';
   // The old static demo now opens the real app.
@@ -15,7 +15,7 @@ const resolveRequestPath = (requestPath) => {
   if (/^\/app(\/[^.]*)?$/.test(requestPath)) return 'app/index.html';
   if (requestPath === '/terms' || requestPath === '/privacy') return `${requestPath.slice(1)}.html`;
   // The build copies public/ to the site root; locally, serve it from there.
-  if (requestPath.startsWith('/samples/') || requestPath.startsWith('/splash/') || /^\/(robots\.txt|site\.webmanifest|favicon\.svg|icon-192\.png|icon-maskable-(192|512)\.png|\.well-known\/security\.txt)$/.test(requestPath)) return `public${requestPath}`;
+  if (requestPath.startsWith('/samples/') || requestPath.startsWith('/splash/') || requestPath.startsWith('/fonts/') || /^\/(robots\.txt|site\.webmanifest|favicon\.svg|icon-192\.png|icon-maskable-(192|512)\.png|\.well-known\/security\.txt)$/.test(requestPath)) return `public${requestPath}`;
   return requestPath.replace(/^\/+/, '');
 };
 const server = http.createServer(async (request, response) => {
@@ -40,7 +40,8 @@ const server = http.createServer(async (request, response) => {
     response.end(body);
   } catch {
     if (!extname(requestPath)) {
-      try { const body = await readFile(join(root, 'index.html')); response.writeHead(200, { 'Content-Type': mime['.html'], 'Cache-Control': 'no-cache' }); response.end(body); return; } catch {}
+      // Like Vercel: an unknown page gets the dancerly 404 page.
+      try { const body = await readFile(join(root, '404.html')); response.writeHead(404, { 'Content-Type': mime['.html'], 'Cache-Control': 'no-cache' }); response.end(body); return; } catch {}
     }
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end('Not found');
   }
