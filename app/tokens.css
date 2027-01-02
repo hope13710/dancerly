@@ -205,7 +205,7 @@
   --radius-xl: 16px;
   --radius-full: 999px;
   /* Controls: small buttons and chips · default buttons · phones and main actions (Apple HIG 44pt). */
-  --control-sm: 32px;
+  --control-sm: 36px;
   --control-md: 40px;
   --control-lg: 44px;
   /* Rows in menus and lists you pick from (GitHub, Linear and Notion keep these at 32–36). */
@@ -214,6 +214,19 @@
   --control-xl: 56px;
   /* The least a finger gets on a touch screen, whatever the control looks like. */
   --touch-min: 44px;
+  /* Page rhythm: section to section on the landing, a section's heading to its content, a page's heading to its
+     content, cards side by side. */
+  --section-y: 96px;
+  --section-head-gap: 44px;
+  --page-head-gap: 32px;
+  --card-gap: 16px;
+  /* The player: inside its columns, and between the video and notes columns. */
+  --player-pad: 16px;
+  --player-column-gap: 16px;
+  /* Chat bubbles, the footer, and the room under the search list's last row (its footer sits below it). */
+  --bubble-pad: 12px 16px;
+  --footer-pad: 40px 32px;
+  --palette-list-pad-b: 48px;
   /* Elevation: cards · menus and popovers · dialogs and sheets. */
   --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08);
   --shadow-2: 0 12px 32px rgba(20, 23, 29, 0.16);
@@ -282,6 +295,16 @@
     --pad-card: var(--space-16);
     --pad-dialog: var(--space-20);
     --page-gutter: var(--space-16);
+  }
+}
+/* Phones (the landing's breakpoint): a shorter page rhythm, and small controls grow to a finger's size. */
+@media (max-width: 680px) {
+  :root {
+    --section-y: 72px;
+    --section-head-gap: 32px;
+    --page-head-gap: 24px;
+    --card-gap: 12px;
+    --control-sm: 44px;
   }
 }
 

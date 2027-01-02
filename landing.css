@@ -1127,3 +1127,51 @@ html:not(.signed-in) .in-only, html.signed-in .out-only { display: none !importa
 @media (prefers-reduced-motion: reduce) { .bento.bento-projects { scroll-behavior: auto; } }
 /* Windows with a light top strip: light behind the rounded top corners too, so no dark rim shows there */
 .app-window:has(> .page-strip:first-child) { background: linear-gradient(var(--color-neutral-25) 0 30px, var(--dark) 30px); }
+
+/* ===== Spacing pass: one rhythm from the tokens (app/tokens.css) =====
+   Sections: each gets half the rhythm above and below, so any two sections' content sits var(--section-y) apart
+   (96px, phones 72px). The hero is the exception (72/32 on top, 48 below); the FAQ keeps a full step before the
+   closing band. */
+.hero { padding: 72px 0 48px; }
+.problem, .pillar, .pricing, .trust, .faq { padding-block: calc(var(--section-y) / 2); }
+.faq { padding-bottom: var(--section-y); }
+@media (max-width: 680px) { .hero { padding-top: 32px; } }
+.section-head { gap: 16px; margin-bottom: var(--section-head-gap); }
+.team-head { margin-bottom: var(--section-head-gap); }
+.team-head .section-head { margin-bottom: 0; }
+/* Cards */
+.tile { padding: var(--pad-card); gap: 12px; }
+.mod-request, .mod-cal, .mod-recap, .mod-ins { gap: 12px; }
+.bubble { padding: var(--bubble-pad); }
+.prac-stack { gap: 16px; }
+.captions { gap: 24px; }
+.show { gap: 48px; }
+/* Formations demo: the room under the stage is where a formation's note shows (3 of the 5 have one), so it stays
+   reserved and nothing jumps while the demo plays; it's sized to the notes, one line where they fit on one. */
+.fm-demo { padding: 16px; gap: 12px; }
+.fm-demo .fm-stage-box { container-type: inline-size; }
+@container (min-width: 620px) { .fm-demo .fm-memo { min-height: calc(1.45em + 2 * var(--space-6)); } }
+/* Team cards: room for the hover shadow inside the row instead of a negative margin */
+.bento.bento-projects { padding-block: 8px; margin-block: 0; }
+@media (max-width: 680px) {
+  .bento.bento-projects { padding-block: 8px; margin-block: 0; }
+  /* dots stay 7px to the eye, with a 44×44 place to tap */
+  .swipe-dots { gap: 0; margin-top: 4px; }
+  .swipe-dots button { position: relative; width: 44px; height: 44px; background: none; }
+  .swipe-dots button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-radius: 999px; background: var(--color-neutral-200); transform: translate(-50%, -50%); transition: width 0.2s var(--ease), background 0.2s; }
+  .swipe-dots button[aria-current="true"] { width: 44px; background: none; }
+  .swipe-dots button[aria-current="true"]::before { width: 18px; background: var(--accent); }
+  .hero-steps .hs { min-height: 44px; }
+}
+/* Pricing, trust, FAQ */
+.plan-solo { padding: 32px; gap: 32px; }
+.storage-note { margin-top: 24px; }
+.early-note { margin-top: 8px; }
+.trust-grid { gap: 24px; }
+.faq-grid { gap: 48px; }
+/* Footer and window bars */
+.footer { padding: 40px 0 32px; }
+.footer-base { margin-top: 24px; }
+.page-strip { padding: 12px 16px; }
+/* the demo steps are centered: even room on both sides instead of the list's default indent */
+.hero-steps { padding-inline: 16px; }
