@@ -1190,3 +1190,9 @@ html:not(.signed-in) .in-only, html.signed-in .out-only { display: none !importa
   #practice .prac-add { grid-column: 2; grid-row: 1; }
   #practice .captions { grid-column: 2; grid-row: 2; }
 }
+/* Computers: Formations sits the other way round (text left, demo right), so Practice, Formations and Takes zigzag.
+   Tablets and phones keep one column: heading, demo, then the text. */
+@media (min-width: 1021px) {
+  #formations .show { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  #formations .show > .captions { order: 0; }
+}
