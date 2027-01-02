@@ -1181,3 +1181,12 @@ html:not(.signed-in) .in-only, html.signed-in .out-only { display: none !importa
   .bento.bento-projects.dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
   .bento.bento-projects.dragging * { pointer-events: none; }
 }
+/* Practice on computers: the practice window alone on the left; on the right, the "Add a choreo video" card right
+   above the captions, whose first line describes it. Phones and tablets keep the single stacked column. */
+@media (min-width: 1021px) {
+  #practice .show { grid-template-rows: auto 1fr; row-gap: 32px; align-items: start; }
+  #practice .prac-stack { display: contents; }
+  #practice .prac-win { grid-column: 1; grid-row: 1 / span 2; }
+  #practice .prac-add { grid-column: 2; grid-row: 1; }
+  #practice .captions { grid-column: 2; grid-row: 2; }
+}
