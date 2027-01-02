@@ -118,12 +118,16 @@ export function nameMatches(name, query) {
 }
 
 // Notes that concern you: on videos you added, takes you uploaded, or where you were @mentioned.
-export async function notesForMe(me, { limit = 200 } = {}) {
-  const [{ data: vids }, { data: takes }, { data: mentions }] = await Promise.all([
+// sources: notesForMeSources(me), when it was started earlier (it needs nothing but who you are).
+export function notesForMeSources(me) {
+  return Promise.all([
     notChoreo(sb.from('videos').select('id')).eq('created_by', me),
     notChoreo(sb.from('takes').select('id')).eq('uploaded_by', me),
     sb.from('note_mentions').select('note_id').eq('user_id', me)
   ]);
+}
+export async function notesForMe(me, { limit = 200, sources = null } = {}) {
+  const [{ data: vids }, { data: takes }, { data: mentions }] = await (sources || notesForMeSources(me));
   const parts = [`private_to.eq.${me}`]; // private notes addressed to you
   if (vids?.length) parts.push(`video_id.in.(${vids.map((v) => v.id).join(',')})`);
   if (takes?.length) parts.push(`take_id.in.(${takes.map((t) => t.id).join(',')})`);

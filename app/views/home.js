@@ -1,7 +1,7 @@
 // Home: what needs you today, what changed, and how to get started.
 import { sb, $, $$, esc, initials, timeAgo, avatar, schema, cols, toast, notChoreo } from '../client.js';
 import { ctx } from '../ctx.js';
-import { NOTE_SELECT, noteRow, noteTime, noteHref, namesFor, notesForMe, kindClass, noSample, watchNav, projectGoal, daysUntil } from './shared.js';
+import { NOTE_SELECT, noteRow, noteTime, noteHref, namesFor, notesForMe, notesForMeSources, upcomingEvents, kindClass, noSample, watchNav, projectGoal, daysUntil } from './shared.js';
 import { homeRecapCard } from './recaps.js';
 import { showEvent } from './calendar.js';
 import { myOpenRequests, dueLabel } from './requests.js';
@@ -41,6 +41,9 @@ export async function renderHome() {
   const { state, view, setCrumbs } = ctx;
   setCrumbs([['Home']]);
   const me = state.session.user.id;
+  // Which videos, takes and mentions are yours needs nothing but who you are: it starts while the project list loads.
+  const mySources = notesForMeSources(me);
+  mySources.catch(() => {});
   await state.projectsReady;
   if (needsWelcome()) return ctx.navigate('/app/welcome', { replace: true });
   // The sample doesn't count toward getting started.
@@ -49,13 +52,24 @@ export async function renderHome() {
   // Today through next week, for the line under the greeting (a show soon, rehearsal today or just done).
   const todayStart = new Date(new Date().toDateString()).toISOString();
   const weekAhead = new Date(Date.now() + 7 * 864e5).toISOString();
-  const [recapCard, dueFromMe, toReview, { data: upcoming }, { data: soon }, forMe, { data: takes }, { data: notes }, { count: myNotes }, { data: roster }, { count: myTakes }, { count: myReplies }, { count: myViews }, { data: pairs }, { data: fixedNotes }] = await Promise.all([
-    homeRecapCard(),
+  // The getting-started panel's countdown (its first project's goal) loads with everything else, for someone who
+  // may see the panel: a leader who hasn't hidden it.
+  const ownedFirst = real.filter((p) => p.created_by === me);
+  let hiddenEarly = Boolean(onboarding().checklist_hidden);
+  try { hiddenEarly ||= localStorage.getItem('looproom:checklist') === 'hidden'; } catch {}
+  const goalFor = (ownedFirst[0] || real[0])?.id;
+  const goalEarly = goalFor && (ownedFirst.length > 0 || !real.length) && !hiddenEarly
+    ? Promise.all([sb.from('projects').select(cols('target_event_id')).eq('id', goalFor).maybeSingle(), upcomingEvents(goalFor)]).catch(() => null)
+    : null;
+  // The recap card finishes on its own (it looks up its author's name after the recap): it isn't waited on with the rest.
+  const recapCardP = homeRecapCard();
+  recapCardP.catch(() => {});
+  const [dueFromMe, toReview, { data: upcoming }, { data: soon }, forMe, { data: takes }, { data: notes }, { count: myNotes }, { data: roster }, { count: myTakes }, { count: myReplies }, { count: myViews }, { data: pairs }, { data: fixedNotes }] = await Promise.all([
     myOpenRequests(),
     unseenVideos(),
     real.length ? sb.from('project_events').select('id, project_id, title, kind, starts_at, ends_at, location, details, created_by, projects!project_events_project_id_fkey(title)').in('project_id', real.map((p) => p.id)).gte('starts_at', new Date().toISOString()).order('starts_at').limit(3) : { data: [] },
     real.length ? sb.from('project_events').select('id, project_id, title, kind, starts_at, ends_at').in('project_id', real.map((p) => p.id)).gte('starts_at', todayStart).lte('starts_at', weekAhead).order('starts_at').limit(30) : { data: [] },
-    notesForMe(me, { limit: 50 }),
+    notesForMe(me, { limit: 50, sources: mySources }),
     noSample(notChoreo(sb.from('takes').select('id, number, created_at, uploaded_by, project_id, video_id, videos(title), projects(title)'))).order('created_at', { ascending: false }).limit(12),
     noSample(sb.from('notes').select(NOTE_SELECT)).order('created_at', { ascending: false }).limit(12),
     noSample(sb.from('notes').select('id', { count: 'exact', head: true }).eq('author_id', me)),
@@ -73,7 +87,14 @@ export async function renderHome() {
     ...(takes || []).map((t) => ({ at: t.created_at, who: t.uploaded_by, take: t })),
     ...(notes || []).map((n) => ({ at: n.created_at, who: n.author_id, note: n }))
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
-  const names = await namesFor([...todo.slice(0, 5).map((n) => n.author_id), ...todo.map((n) => n.author_id), ...activity.map((a) => a.who)]);
+  // The team recap dancerly wrote for an upcoming rehearsal, if any (migration 049): it only needs this week's events,
+  // so it goes out alongside the names below.
+  const rehearsalIds = (soon || []).filter((e) => e.kind === 'rehearsal').map((e) => `rehearsal:${e.id}`);
+  const teamRecapsP = schema.teamRecaps && rehearsalIds.length
+    ? Promise.resolve(sb.from('recaps').select('id, cycle').eq('team', true).in('cycle', rehearsalIds).order('created_at', { ascending: false }))
+    : Promise.resolve({ data: [] });
+  teamRecapsP.catch(() => {});
+  const [names, recapCard] = await Promise.all([namesFor([...todo.slice(0, 5).map((n) => n.author_id), ...todo.map((n) => n.author_id), ...activity.map((a) => a.who)]), recapCardP]);
 
   // Leaders set things up; people who were invited mostly watch, practice, and send their own videos.
   const owned = real.filter((p) => p.created_by === me);
@@ -128,11 +149,7 @@ export async function renderHome() {
   const cleanup = sampleCleanupCard();
 
   const first = state.profile.display_name.split(' ')[0];
-  // The team recap dancerly wrote for an upcoming rehearsal, if any (migration 049).
-  const rehearsalIds = (soon || []).filter((e) => e.kind === 'rehearsal').map((e) => `rehearsal:${e.id}`);
-  const { data: teamRecaps } = schema.teamRecaps && rehearsalIds.length
-    ? await sb.from('recaps').select('id, cycle').eq('team', true).in('cycle', rehearsalIds).order('created_at', { ascending: false })
-    : { data: [] };
+  const { data: teamRecaps } = await teamRecapsP;
   const greetingFor = (activationShown) => homeGreeting({
     name: first, userId: me, firstVisit: !real.length,
     events: soon, takes, forMe, names,
@@ -168,7 +185,9 @@ export async function renderHome() {
     const left = steps.filter(([, ok]) => !ok).length;
     // The project's goal, as on the project's own header: a countdown makes each step part of the show.
     const project = real.find((p) => p.id === firstReal);
-    const goal = project ? await projectGoal({ ...project, target_event_id: (await sb.from('projects').select(cols('target_event_id')).eq('id', project.id).maybeSingle()).data?.target_event_id }) : null;
+    const early = project && project.id === goalFor ? await goalEarly : null;
+    const goal = !project ? null : early ? projectGoal({ ...project, target_event_id: early[0].data?.target_event_id }, early[1])
+      : await projectGoal({ ...project, target_event_id: (await sb.from('projects').select(cols('target_event_id')).eq('id', project.id).maybeSingle()).data?.target_event_id });
     const days = goal ? daysUntil(goal.starts_at) : null;
     // On a computer, the video is usually still on the phone: offer to continue there.
     const handoff = (kind === 'video' || kind === 'fixed') && project && !matchMedia('(pointer: coarse)').matches;
