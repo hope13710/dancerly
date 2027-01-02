@@ -41,8 +41,10 @@ export function mountFormations(root, { autoplay = true } = {}) {
   // Scrolling the timeline scrubs, as in the app, but only when a person does it (not when it's laid out again).
   const tlHost = root.querySelector('[data-timeline]');
   let touched = 0;
-  ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach((ev) => tlHost.addEventListener(ev, () => { touched = performance.now(); }, { passive: true }));
+  ['pointerdown', 'wheel', 'keydown', 'touchstart', 'click'].forEach((ev) => tlHost.addEventListener(ev, () => { touched = performance.now(); }, { passive: true }));
+  // On the landing page a mouse wheel scrolls the page, not the demo's timeline (drag and click still work).
   const tl = createTimeline(tlHost, {
+    wheel: false,
     onScrub: (x) => { if (performance.now() - touched > 1500) return; pause(); userPaused = true; seek(x); },
     onPick: (id) => { pause(); userPaused = true; seek(scenes.find((s) => s.id === id).at); }
   });

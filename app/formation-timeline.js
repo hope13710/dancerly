@@ -9,9 +9,9 @@ import { esc } from './esc.js';
 
 const PPS = 44; // px per second
 
-export function createTimeline(container, { vertical = false, editable = false, onScrub, onPick, onResize, onResizeEnd } = {}) {
+export function createTimeline(container, { vertical = false, editable = false, wheel = true, onScrub, onPick, onResize, onResizeEnd } = {}) {
   container.classList.add('fm-tl', vertical ? 'v' : 'h');
-  container.innerHTML = '<div class="fm-tl-scroll" tabindex="0" aria-label="Formations timeline. Swipe or use the arrow keys to move through the dance."><div class="fm-tl-track"><div class="fm-tl-bands" aria-hidden="true"></div><div class="fm-tl-ticks" aria-hidden="true"></div><div class="fm-tl-items"></div></div></div><div class="fm-tl-head" aria-hidden="true"></div>';
+  container.innerHTML = '<div class="fm-tl-scroll" tabindex="0" aria-label="Formations timeline. Swipe, drag, click a moment or use the arrow keys to move through the dance."><div class="fm-tl-track"><div class="fm-tl-bands" aria-hidden="true"></div><div class="fm-tl-ticks" aria-hidden="true"></div><div class="fm-tl-items"></div></div></div><div class="fm-tl-head" aria-hidden="true"></div>';
   const scroller = container.querySelector('.fm-tl-scroll');
   const track = container.querySelector('.fm-tl-track');
   const bands = container.querySelector('.fm-tl-bands');
@@ -134,6 +134,59 @@ export function createTimeline(container, { vertical = false, editable = false, 
     const card = ev.target.closest('.fm-card');
     if (card) onPick?.(card.dataset.id);
   });
+
+  // ---------- Mouse: click to jump, drag to scrub, wheel to move ----------
+  // The time under the pointer: the strip slides under a playhead in the middle, so it's the scroll position plus how
+  // far the pointer is along the visible strip, less the half-width of padding before 0:00.
+  const timeAt = (ev) => {
+    const r = scroller.getBoundingClientRect();
+    const along = vertical ? ev.clientY - r.top + scroller.scrollTop : ev.clientX - r.left + scroller.scrollLeft;
+    return Math.max(0, Math.min(length, (along - pad) / PPS));
+  };
+  // A click on the strip, not on a formation, moves the playhead there. A press that moves more than 5px is a drag
+  // instead: the strip follows the mouse, as a finger swipe does, and the click that ends it picks nothing.
+  let grab = null;
+  scroller.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType !== 'mouse' || ev.button !== 0 || ev.target.closest('[data-grip]')) return;
+    grab = { x: ev.clientX, y: ev.clientY, scroll: vertical ? scroller.scrollTop : scroller.scrollLeft, id: ev.pointerId, moved: false };
+  });
+  scroller.addEventListener('pointermove', (ev) => {
+    if (!grab || ev.pointerId !== grab.id) return;
+    const d = vertical ? ev.clientY - grab.y : ev.clientX - grab.x;
+    if (!grab.moved) {
+      if (Math.abs(d) < 5) return;
+      grab.moved = true;
+      scroller.setPointerCapture(ev.pointerId);
+      container.classList.add('grabbing');
+    }
+    if (vertical) scroller.scrollTop = grab.scroll - d; else scroller.scrollLeft = grab.scroll - d;
+  });
+  const letGo = (ev) => {
+    if (!grab || ev.pointerId !== grab.id) return;
+    const { moved } = grab;
+    grab = null;
+    if (!moved) return;
+    container.classList.remove('grabbing');
+    const swallow = (c) => { c.preventDefault(); c.stopPropagation(); };
+    container.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => container.removeEventListener('click', swallow, { capture: true }), 0);
+  };
+  scroller.addEventListener('pointerup', letGo);
+  scroller.addEventListener('pointercancel', letGo);
+  scroller.addEventListener('click', (ev) => {
+    if (ev.target.closest('.fm-card, [data-grip]')) return;
+    onScrub?.(timeAt(ev));
+  });
+  // A plain mouse wheel moves a sideways strip too (a trackpad already swipes it); at either end the page scrolls on.
+  if (wheel && !vertical) {
+    scroller.addEventListener('wheel', (ev) => {
+      if (ev.ctrlKey || Math.abs(ev.deltaX) >= Math.abs(ev.deltaY)) return;
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      if ((ev.deltaY < 0 && scroller.scrollLeft <= 0) || (ev.deltaY > 0 && scroller.scrollLeft >= max - 1)) return;
+      ev.preventDefault();
+      scroller.scrollLeft += ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
+    }, { passive: false });
+  }
   scroller.addEventListener('keydown', (ev) => {
     const keys = vertical ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 };
     if (keys[ev.key] === undefined || ev.target !== scroller) return;

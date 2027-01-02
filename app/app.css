@@ -11751,3 +11751,12 @@ main h2 { letter-spacing: var(--tracking-title); }
 /* Settings: panels pad the same top and bottom; project settings use a little more of the width. */
 .panel { padding-bottom: var(--pad-card); }
 .settings-stack { max-width: 800px; }
+/* Formations timeline: with a mouse, the strip can be grabbed and dragged (formation-timeline.js). */
+@media (pointer: fine) {
+  .fm-tl-scroll { cursor: grab; }
+  .fm-tl.grabbing .fm-tl-scroll { cursor: grabbing; user-select: none; }
+  .fm-tl.grabbing .fm-tl-items { pointer-events: none; }
+}
+/* The strip keeps sideways swipes to itself, but an up-and-down wheel over a sideways strip reaches the page. */
+.fm-tl.h .fm-tl-scroll { overscroll-behavior: auto; overscroll-behavior-x: contain; }
+.fm-tl.v .fm-tl-scroll { overscroll-behavior: auto; overscroll-behavior-y: contain; }
