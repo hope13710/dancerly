@@ -1,5 +1,5 @@
 import { cols, detectSchema, schema } from './client.js';
-import { sb, $, $$, esc, initials, toast, friendlyError, dialog, actionSheet, GOOGLE_ENABLED, GOOGLE_G, avatar, projectMark, rememberPhotos, Unavailable, isMissingRow } from './client.js';
+import { sb, $, $$, esc, initials, toast, friendlyError, dialog, actionSheet, GOOGLE_ENABLED, GOOGLE_G, avatar, projectMark, rememberPhotos, uploadImage, Unavailable, isMissingRow } from './client.js';
 import { mountReview } from './review.js';
 import { ctx } from './ctx.js';
 import { keepBrandName } from './brand-name.js';
@@ -794,6 +794,29 @@ function renderReset() {
   });
 }
 
+// Signed up with Google: their Google profile photo becomes their dancerly photo, copied into dancerly's own storage
+// (a Google link can change or stop working). Only when the profile is first made, never over a photo they chose;
+// if the copy fails they keep their initials, and they can change or remove it in Settings any time.
+async function googlePhoto() {
+  const user = state.session?.user;
+  const meta = user?.user_metadata || {};
+  const google = user?.app_metadata?.provider === 'google' || (user?.identities || []).some((i) => i.provider === 'google');
+  const src = meta.avatar_url || meta.picture;
+  if (!google || !src || !/^https:\/\/[^/]+\.googleusercontent\.com\//.test(src) || state.profile?.avatar_url) return;
+  try {
+    const res = await fetch(src.replace(/=s\d+(-c)?$/, '=s512-c'), { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const file = new File([blob], 'google-photo.jpg', { type: blob.type || 'image/jpeg' });
+    const url = await uploadImage(file, `users/${user.id}`);
+    const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', user.id).is('avatar_url', null);
+    if (error || !state.profile || state.profile.id !== user.id) return;
+    state.profile.avatar_url = url;
+    rememberPhotos([state.profile]);
+    paintNav();
+  } catch { /* keeps the initials */ }
+}
+
 // First visit after signing in: everyone needs a name teammates will recognise.
 function renderName() {
   renderChrome();
@@ -815,6 +838,7 @@ function renderName() {
     const { data, error } = await sb.from('profiles').insert({ id: state.session.user.id, display_name: name }).select().single();
     if (error) return toast(friendlyError(error), 'error');
     state.profile = data;
+    googlePhoto(); // in the background: the next screens don't wait for it
     if (unsigned) sb.auth.updateUser({ data: { ...signupSource(), terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), age_confirmed: '14+' } });
     route();
   });

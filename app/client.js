@@ -123,6 +123,8 @@ export const isSamplePerson = (id) => String(id || '').startsWith('5a3b0000-');
 export function avatar(name, userId, cls = '') {
   const url = userId && photos.get(userId);
   if (isSamplePerson(userId)) cls += ' sample-person';
+  // No photo: their initials on a color of their own, from their id, so it's the same on every screen.
+  if (!url && userId) cls += ` mk-${markColor(userId) % 7}`;
   return `<span class="avatar ${cls}" title="${esc(name || '')}${isSamplePerson(userId) ? ' (sample)' : ''}">${url ? `<img src="${esc(url)}" alt="" loading="lazy" />` : esc(initials(name))}</span>`;
 }
 // A project's square mark: its image, or its initials on a color of its own, so projects without an image still
