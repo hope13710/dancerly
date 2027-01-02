@@ -6,6 +6,8 @@
 @font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/inter-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/inter-latin-700-normal.woff2) format("woff2"); }
 @font-face { font-family: Inter; font-style: normal; font-weight: 800; font-display: swap; src: url(/fonts/inter-latin-800-normal.woff2) format("woff2"); }
+/* Headings use Inter's display cut: the variable file with an optical-size axis, so big type sets tighter and crisper. */
+@font-face { font-family: "Inter Display"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/fonts/inter-latin-opsz-normal.woff2) format("woff2"); }
 @font-face { font-family: Anton; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/anton-latin-400-normal.woff2) format("woff2"); }
 :root {
   --bg: var(--color-bg);
@@ -868,9 +870,20 @@ details p { padding: 0 0 18px; color: var(--ink-2); }
 .final-card .hero-cta { margin-top: 6px; }
 @media (max-width: 680px) { .final-card .hero-cta { width: 100%; } .final-card .hero-cta .btn { width: 100%; } }
 
-/* Phones: a row of feature cards swipes sideways, the next card peeking in, instead of stacking into a long column */
+/* Phones: the core feedback cards stack so every one is seen; the four team cards swipe, with dots that show there are more */
 @media (max-width: 680px) {
-  .bento { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 8px; scroll-padding: 0 16px; scrollbar-width: none; }
-  .bento::-webkit-scrollbar { display: none; }
-  .bento > .tile { flex: 0 0 84%; scroll-snap-align: start; }
+  .bento-projects { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 8px; scroll-padding: 0 16px; scrollbar-width: none; }
+  .bento-projects::-webkit-scrollbar { display: none; }
+  .bento-projects > .tile { flex: 0 0 84%; scroll-snap-align: start; }
+  .swipe-dots { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+  .swipe-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px; background: var(--color-neutral-200); transition: width 0.2s var(--ease), background 0.2s; }
+  .swipe-dots button[aria-current="true"] { width: 18px; background: var(--accent); }
 }
+
+/* Display cut for headings; the browser picks the optical size from the font size */
+h1, h2, h3, .hero-title, .price { font-family: "Inter Display", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-optical-sizing: auto; }
+/* The display cut is already set tight, so the headings need less negative tracking than before */
+.hero-title { letter-spacing: -0.012em; }
+h2 { letter-spacing: -0.008em; }
+h3 { letter-spacing: -0.01em; }
+@media (min-width: 681px) { .swipe-dots { display: none; } }

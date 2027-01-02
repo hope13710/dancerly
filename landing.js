@@ -227,3 +227,31 @@ else {
 }
 
 
+
+// Team cards swipe sideways on phones; dots show how many there are and which one is in view.
+{
+  const row = document.querySelector('.bento-projects');
+  if (row) {
+    const tiles = [...row.children];
+    const dots = document.createElement('div');
+    dots.className = 'swipe-dots';
+    dots.setAttribute('aria-label', 'Team features');
+    tiles.forEach((tile, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Show card ${i + 1} of ${tiles.length}`);
+      b.addEventListener('click', () => row.scrollTo({ left: tile.offsetLeft - row.offsetLeft - 16, behavior: 'smooth' }));
+      dots.append(b);
+    });
+    row.after(dots);
+    const paint = () => {
+      const x = row.scrollLeft;
+      let cur = 0;
+      tiles.forEach((t, i) => { if (t.offsetLeft - row.offsetLeft - 16 <= x + 8) cur = i; });
+      if (x + row.clientWidth >= row.scrollWidth - 4) cur = tiles.length - 1;
+      [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === cur)));
+    };
+    row.addEventListener('scroll', paint, { passive: true });
+    paint();
+  }
+}
