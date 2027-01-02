@@ -872,11 +872,8 @@ details p { padding: 0 0 18px; color: var(--ink-2); }
 .final-card .hero-cta { margin-top: 6px; }
 @media (max-width: 680px) { .final-card .hero-cta { width: min(100%, 400px); } .final-card .hero-cta .btn { width: 100%; } }
 
-/* Phones: the core feedback cards stack so every one is seen; the four team cards swipe, with dots that show there are more */
+/* Phones: dots under the team cards show how many there are and which one is in view */
 @media (max-width: 680px) {
-  .bento-projects { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 8px; scroll-padding: 0 16px; scrollbar-width: none; }
-  .bento-projects::-webkit-scrollbar { display: none; }
-  .bento-projects > .tile { flex: 0 0 84%; scroll-snap-align: start; }
   .swipe-dots { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
   .swipe-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px; background: var(--color-neutral-200); transition: width 0.2s var(--ease), background 0.2s; }
   .swipe-dots button[aria-current="true"] { width: 18px; background: var(--accent); }
@@ -1104,3 +1101,27 @@ details:has(> summary:focus-visible) { outline: 2px solid var(--color-focus); ou
 
 /* Signed in on this device (set in <head> before the first paint): the Start free and Log in spots offer the app. */
 html:not(.signed-in) .in-only, html.signed-in .out-only { display: none !important; }
+
+/* Your team: the four cards are a sideways carousel at every width. Same size each, the next one peeking in;
+   the mockup area has a fixed height so no card is squashed or taller than the others. */
+.team-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 44px; }
+.team-head .section-head { margin-bottom: 0; }
+.car-nav { display: flex; gap: 8px; flex: none; }
+.car-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: background 0.2s, opacity 0.2s; }
+.car-btn .ic { width: 20px; height: 20px; }
+.car-btn:hover:not(:disabled) { background: var(--color-neutral-50); }
+.car-btn:disabled { opacity: 0.35; cursor: default; }
+.bento.bento-projects { display: flex; align-items: stretch; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 4px 0 24px; margin-bottom: -20px; }
+.bento-projects::-webkit-scrollbar { display: none; }
+.bento-projects > .tile { flex: 0 0 min(540px, 78%); scroll-snap-align: start; scroll-snap-stop: always; }
+.bento-projects > .tile:hover { transform: none; }
+.bento-projects .mod { height: 448px; min-height: 0; justify-content: flex-start; }
+@media (max-width: 680px) {
+  .team-head { margin-bottom: 28px; }
+  .car-nav { display: none; }
+  .bento.bento-projects { gap: 12px; margin: 0 -16px -20px; padding: 4px 16px 24px; scroll-padding-inline: 16px; }
+  .bento-projects > .tile { flex-basis: 85vw; }
+  .bento-projects .mod { height: 504px; }
+}
+@media (max-width: 380px) { .bento-projects .mod { height: 544px; } }
+@media (prefers-reduced-motion: reduce) { .bento.bento-projects { scroll-behavior: auto; } }

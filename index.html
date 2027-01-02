@@ -322,10 +322,16 @@
       <!-- ============ 4. Your team ============ -->
       <section class="pillar" id="team">
         <div class="wrap">
-          <div class="section-head duo">
-            <h2>Keep your season on track. <span>Everyone knows what’s due.</span></h2>
+          <div class="team-head">
+            <div class="section-head duo">
+              <h2>Keep your season on track. <span>Everyone knows what’s due.</span></h2>
+            </div>
+            <div class="car-nav">
+              <button class="car-btn" type="button" data-car="-1" aria-label="Previous card" aria-controls="team-cards"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+              <button class="car-btn" type="button" data-car="1" aria-label="Next card" aria-controls="team-cards"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
           </div>
-          <div class="bento bento-projects">
+          <div class="bento bento-projects" id="team-cards">
             <article class="tile t-request" data-play>
               <div class="mod mod-request">
                 <small class="rq-eyebrow">Assignment</small>

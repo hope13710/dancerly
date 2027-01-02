@@ -251,11 +251,26 @@ else {
 
 
 
-// Team cards swipe sideways on phones; dots show how many there are and which one is in view.
+// Team cards: a sideways carousel. Arrows (wider screens) and dots (phones) move a card at a time; at either end
+// the arrow that can't go further is disabled.
 {
   const row = document.querySelector('.bento-projects');
   if (row) {
     const tiles = [...row.children];
+    const pos = (t) => t.offsetLeft - tiles[0].offsetLeft; // the scroll position that lines card t up at the start
+    const [prev, next] = [$('[data-car="-1"]'), $('[data-car="1"]')];
+    const go = (dir) => {
+      const x = row.scrollLeft;
+      const to = dir > 0 ? tiles.find((t) => pos(t) > x + 8) : [...tiles].reverse().find((t) => pos(t) < x - 8);
+      row.scrollTo({ left: to ? pos(to) : dir > 0 ? row.scrollWidth : 0 });
+    };
+    prev?.addEventListener('click', () => go(-1));
+    next?.addEventListener('click', () => go(1));
+    const arrows = () => {
+      if (!prev || !next) return;
+      prev.disabled = row.scrollLeft <= 4;
+      next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4;
+    };
     const dots = document.createElement('div');
     dots.className = 'swipe-dots';
     dots.setAttribute('aria-label', 'Team features');
@@ -263,18 +278,20 @@ else {
       const b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('aria-label', `Show card ${i + 1} of ${tiles.length}`);
-      b.addEventListener('click', () => row.scrollTo({ left: tile.offsetLeft - row.offsetLeft - 16, behavior: 'smooth' }));
+      b.addEventListener('click', () => row.scrollTo({ left: pos(tile) }));
       dots.append(b);
     });
     row.after(dots);
     const paint = () => {
       const x = row.scrollLeft;
       let cur = 0;
-      tiles.forEach((t, i) => { if (t.offsetLeft - row.offsetLeft - 16 <= x + 8) cur = i; });
+      tiles.forEach((t, i) => { if (pos(t) <= x + 8) cur = i; });
       if (x + row.clientWidth >= row.scrollWidth - 4) cur = tiles.length - 1;
       [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === cur)));
+      arrows();
     };
     row.addEventListener('scroll', paint, { passive: true });
+    addEventListener('resize', paint, { passive: true });
     paint();
   }
 }
