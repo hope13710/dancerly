@@ -11,6 +11,8 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const MODEL = "claude-haiku-5-5";
+// Shown when dancerly's AI key is missing or refused: a problem on our side, not the user's or the project owner's.
+const OFFLINE = "AI recaps aren’t working on our side right now. Your notes are safe. Try again later, or email help@dancerly.app.";
 const MAX_NOTES = 400;
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -90,7 +92,11 @@ const upTo = (notes: Note[]) => notes.reduce((max, n) => (n.updated_at > max ? n
 
 function ai(): Anthropic {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey) throw new Fail("AI recaps aren’t switched on yet. The project owner needs to add the AI key in Supabase.", 503);
+  if (!apiKey) {
+    // dancerly's own key, set with `supabase secrets set ANTHROPIC_API_KEY=…`; nothing a user or project owner can change.
+    console.error("[recap] ANTHROPIC_API_KEY is not set");
+    throw new Fail(OFFLINE, 503);
+  }
   return new Anthropic({ apiKey });
 }
 
@@ -111,7 +117,10 @@ async function ask(system: string, user: string, schema: unknown): Promise<{ par
   } catch (err) {
     if (err instanceof Fail) throw err;
     if (err instanceof Anthropic.RateLimitError) throw new Fail("The AI is busy. Try again in a minute.", 429);
-    if (err instanceof Anthropic.AuthenticationError) throw new Fail("The AI key isn’t valid. Ask the project owner to check it.", 503);
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+      console.error(`[recap] the AI key was refused (${err.status}): replace ANTHROPIC_API_KEY in the function secrets`);
+      throw new Fail(OFFLINE, 503);
+    }
     if (err instanceof Anthropic.APIError) throw new Fail(`The AI couldn’t write this recap (${err.status}). Try again.`, 502);
     throw new Fail("Couldn’t reach the AI. Try again.", 502);
   }

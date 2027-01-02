@@ -114,7 +114,7 @@ export async function renderInbox() {
   }
 
   view.innerHTML = `<section class="page narrow-wide">
-    ${pageHead('Inbox', { actions: `<span data-inbox-head>${unread ? '<button class="btn" data-read-all>Mark all as read</button>' : ''}</span>${live.length ? `<button class="btn ghost icon" data-inbox-more aria-label="More inbox actions" title="More">${ic('more', 'solo')}</button>` : ''}` })}
+    ${pageHead('Inbox', { sub: 'What needs you: replies, @mentions, fixed notes, and new takes to watch.', actions: `<span data-inbox-head>${unread ? '<button class="btn" data-read-all>Mark all as read</button>' : ''}</span>${live.length ? `<button class="btn ghost icon" data-inbox-more aria-label="More inbox actions" title="More">${ic('more', 'solo')}</button>` : ''}` })}
     ${tabs([['all', 'All', '/app/inbox'], ['unread', 'Unread', '/app/inbox?show=unread', unread], ['mentions', 'Mentions', '/app/inbox?show=mentions'], ['review', 'To review', '/app/queue']], filter)}
       ${live.length ? groups.map((g) => `<section class="inbox-group" data-group><h2 class="section-label">${g.label}</h2><div class="list">${g.items.map(row).join('')}</div></section>`).join('')
       : emptyState(filter)}

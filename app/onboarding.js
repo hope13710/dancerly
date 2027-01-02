@@ -281,7 +281,7 @@ export async function renderWelcome() {
       const pick = TEAMS.find((x) => x[0] === team) || TEAMS[0];
       const suggest = pick[2].replace('{year}', year);
       view.innerHTML = frame(`${invitesHtml()}<h1>Who do you practice with?</h1>
-        <p class="muted">One project per goal. Its videos, feedback, and schedule live inside it.</p>
+        <p class="muted">One project per piece or show. Its rehearsal videos, formations, notes, and schedule all live inside it.</p>
         <div class="chips" role="group" aria-label="Who you practice with">${TEAMS.map(([k, label]) => `<button type="button" class="chip" data-team="${k}" aria-pressed="${k === (team || TEAMS[0][0])}">${label}</button>`).join('')}</div>
         ${team === 'solo' ? '<p class="muted small solo-hint">Track your progress, and invite a coach whenever you want feedback.</p>' : ''}
         <form data-step-form>

@@ -506,6 +506,9 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     // Narrow phones show the icon alone; while waiting for B, a short “B” says what the next tap does.
     ab.innerHTML = ic('loop') + `<span class="ctl-label">${r.abStart !== null ? `Set B · from ${fmt(r.abStart)}` : abOn ? 'A–B on' : 'A–B'}</span>${r.abStart !== null ? '<span class="ctl-short" aria-hidden="true">B</span>' : ''}`;
     ab.setAttribute('aria-pressed', String(r.abStart !== null || abOn));
+    // What the button does next, for screen readers too (its visible words shrink to an icon on phones).
+    const abLabel = r.abStart !== null ? `Set the loop end (B). Loop starts at ${fmt(r.abStart)}` : abOn ? 'A–B loop on. Tap to stop looping' : 'A–B loop: tap at the start, then at the end';
+    if (ab.getAttribute('aria-label') !== abLabel) ab.setAttribute('aria-label', abLabel);
     $('[data-loop-range]').hidden = !(r.mode === 'range' && r.rangeStart !== null && r.rangeEnd !== null);
     // Repainted every frame, so only touch the chip when it changes — replacing it mid-click swallowed the ✕.
     const chip = r.loop ? `${ic('loop')}Looping ${fmt(r.loop.start)}–${fmt(r.loop.end)} <button type="button" data-clearloop aria-label="Stop looping">${ic('x', 'solo')}</button>` : '';
@@ -830,7 +833,8 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     r.compare.src = src;
     r.compare.url = data.signedUrl;
     video2.poster = (src.thumb_path && (await thumbUrls([src.thumb_path]).catch(() => ({})))[src.thumb_path]) || '';
-    video2.src = data.signedUrl;
+    // No thumbnail yet: ask for the first frame, so the other take never starts as a black box.
+    video2.src = video2.poster ? data.signedUrl : `${data.signedUrl}#t=0.001`;
     $('[data-compare-label]').textContent = src.label;
     // Same tempo and both have count 1 → line them up count for count.
     const canCount = r.counts.start !== null && src.count_start !== null && src.bpm && r.counts.bpm && Math.abs(src.bpm - r.counts.bpm) < 0.5;

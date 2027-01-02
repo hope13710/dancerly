@@ -165,7 +165,7 @@ export async function renderSettings(section = 'account') {
         <div class="panel-head"><div><h2>Your projects</h2><p class="muted">Rename, manage people, invite links, or leave — in each project’s Settings tab.</p></div></div>
         ${data.length ? `<div class="list flush">${data.map((m) => `<a class="row" href="/app/p/${m.project_id}/settings" data-link>
           ${projectMark(m.projects, 'xs', m.project_id)}
-          <span class="row-main"><span class="row-title">${esc(m.projects?.title || '')}</span><span class="row-meta">${m.projects?.project_members?.[0]?.count ?? 1} members</span></span>
+          <span class="row-main"><span class="row-title">${esc(m.projects?.title || '')}</span><span class="row-meta">${((n) => `${n} ${n === 1 ? 'member' : 'members'}`)(m.projects?.project_members?.[0]?.count ?? 1)}</span></span>
           <span class="row-side"><span class="role ${m.role}">${m.role === 'owner' ? 'Owner' : 'Member'}</span><span class="chev">${ic('right', 'solo')}</span></span></a>`).join('')}</div>`
           : '<p class="panel-empty">You’re not in any projects yet.</p>'}
       </section>`
