@@ -310,6 +310,14 @@ const STATUS_COLOR = { learning: '#8e96a3', practicing: '#64d2ff', clean: '#4fd5
 // read-only (no adding or changing sections), with a way to ask to join the project.
 export async function renderPractice(projectId, guest = null) {
   const { view, setCrumbs } = ctx;
+  // The sections, groups and formations only need the project's id: they load alongside the project and its
+  // choreo video instead of one after another. Nothing here draws until all of them are in.
+  const sectionsQuery = () => sb.from('count_sheet_rows').select(`id, position, section, counts, focus, status, video_id, t_start${schema.sectionEnd ? ', t_end' : ''}${schema.sectionPeople ? ', assignees, assigned_groups' : ''}`).eq('project_id', projectId).order('position');
+  const early = guest ? null : {
+    sections: Promise.resolve(sectionsQuery()).catch(() => ({ data: null })),
+    groups: schema.sectionPeople ? Promise.resolve(sb.from('project_groups').select('id, name, project_group_members(user_id)').eq('project_id', projectId).order('name')).catch(() => ({ data: null })) : null,
+    plan: loadPlan(projectId).catch(() => null)
+  };
   const p = guest ? { project: { id: null, title: guest.project, is_sample: false }, isOwner: false } : await loadProject(projectId);
   const choreo = guest
     ? (guest.choreo.kind === 'youtube' ? { kind: 'youtube', id: guest.choreo.id, title: guest.choreo.title || guest.title || '' }
@@ -337,12 +345,14 @@ export async function renderPractice(projectId, guest = null) {
   let sections = [];
   const loadSections = async () => {
     if (guest) { sections = (guest.sections || []).filter((r) => r.t_start !== null).sort((a, b) => Number(a.t_start) - Number(b.t_start)); return; }
-    const { data } = await sb.from('count_sheet_rows').select(`id, position, section, counts, focus, status, video_id, t_start${schema.sectionEnd ? ', t_end' : ''}${schema.sectionPeople ? ', assignees, assigned_groups' : ''}`).eq('project_id', projectId).order('position');
+    // The first time, the rows that started loading with the page; after a change, fresh ones.
+    const first = early?.sections; if (early) early.sections = null;
+    const { data } = await (first || sectionsQuery());
     sections = (data || []).filter(belongs).sort((a, b) => Number(a.t_start) - Number(b.t_start));
   };
   // Who dances each section (migration 069): members and groups; nobody picked means everyone.
   // A guest gets the names from the shared link; people who left and deleted groups just don't show.
-  const groups = !guest && schema.sectionPeople ? ((await sb.from('project_groups').select('id, name, project_group_members(user_id)').eq('project_id', projectId).order('name')).data || []) : [];
+  const groups = !guest && early.groups ? ((await early.groups).data || []) : [];
   const memberName = Object.fromEntries((p.members || []).map((m) => [m.user_id, m.name]));
   const peopleOf = (s) => {
     if (guest) return (s.people || []).map((x) => ({ id: x.id, name: x.name }));
@@ -359,7 +369,7 @@ export async function renderPractice(projectId, guest = null) {
   await loadSections();
   // Formations on the choreo video's clock (migration 086): a small stage next to the video. A guest gets the plan
   // from the shared link.
-  const fplan = guest ? (guest.formations || null) : await loadPlan(projectId).catch(() => null);
+  const fplan = guest ? (guest.formations || null) : await early.plan;
   const hasStage = onChoreoClock(fplan, true);
   const STAGE_KEY = `looproom:practice-formations:${projectId || 'guest'}`;
 

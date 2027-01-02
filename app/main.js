@@ -198,7 +198,9 @@ async function route({ restoreScroll = false } = {}) {
   // The sample, opened again after a while with changes in it: a fresh one first (it navigates there itself).
   const inProject = path.match(/^\/app\/p\/([0-9a-f-]{36})/)?.[1];
   if (inProject && state.session) {
-    await state.projectsReady;
+    // Whether it's the sample only needs the list from the last page when this project is in it (being the sample
+    // never changes); otherwise (the first page, a project just joined, another account) it waits for the fresh one.
+    if (!(state.projectsFor === state.session.user.id && state.projects.some((p) => p.id === inProject))) await state.projectsReady;
     const sample = state.projects.find((p) => p.id === inProject && p.is_sample && p.created_by === state.session.user.id);
     if (sample && await sampleOnReturn(sample.id)) return;
   }
@@ -418,6 +420,7 @@ async function refreshNav() {
   const { data } = await sb.from('projects').select(cols('id, title, image_url, is_sample, created_by, created_at, choreo_video_id, choreo_youtube')).order('created_at', { ascending: false });
   if (!data) return;
   state.projects = data;
+  state.projectsFor = state.session?.user.id || null;
   if (state.profile) { paintNav(); paintNavDots(); }
 }
 
@@ -917,7 +920,12 @@ async function renderJoin(code) {
 async function loadProfile() {
   if (!state.session) { state.profile = null; return; }
   const user = state.session.user;
-  let { data } = await sb.from('profiles').select(cols('id, display_name, avatar_url, onboarding')).eq('id', user.id).maybeSingle();
+  let { data, error } = await sb.from('profiles').select(cols('id, display_name, avatar_url, onboarding')).eq('id', user.id).maybeSingle();
+  // At start-up this runs alongside the schema check: a column it doesn't have yet means asking again once that's in.
+  if (error && /42703|does not exist/i.test(`${error.code} ${error.message}`) && schemaReady) {
+    await schemaReady;
+    ({ data } = await sb.from('profiles').select(cols('id, display_name, avatar_url, onboarding')).eq('id', user.id).maybeSingle());
+  }
   // A name typed at sign-up travels in the magic link; save it the first time we see this person.
   const pending = user.user_metadata?.display_name;
   if (!data && pending) ({ data } = await sb.from('profiles').insert({ id: user.id, display_name: String(pending).slice(0, 60) }).select().single());
@@ -961,6 +969,7 @@ startMonitoring();
 keepBrandName(); // so a browser translator doesn't turn the name into "dance-like"
 
 let booted = false;
+let schemaReady = null; // the start-up schema check, while it runs
 sb.auth.onAuthStateChange((event, session) => {
   // Supabase callbacks must stay synchronous; do the follow-up work on the next tick.
   // A password-reset link signs you in just long enough to choose a new password.
@@ -975,8 +984,9 @@ sb.auth.onAuthStateChange((event, session) => {
   const { data } = await sb.auth.getSession();
   state.session = data.session;
   setMonitoredUser(data.session?.user.id);
-  await detectSchema();
-  await loadProfile();
+  // The schema check and the profile go out together: the profile doesn't wait on the check.
+  schemaReady = detectSchema();
+  await Promise.all([schemaReady, loadProfile()]);
   // A failed magic link or Google sign-in lands here with the reason in the URL; keep it for the login page.
   const hashParams = new URLSearchParams(location.hash.slice(1));
   const search = new URLSearchParams(location.search);

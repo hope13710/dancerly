@@ -133,14 +133,20 @@ export async function notesForMe(me, { limit = 200 } = {}) {
   return data;
 }
 
-// A project's goal: the event its owner picked (projects.target_event_id), else its next show.
-// Only events from today on count; a goal that has passed simply stops showing.
-export async function projectGoal(project) {
+// A project's events from today on (the goal is picked from these).
+export async function upcomingEvents(projectId) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const { data } = await sb.from('project_events').select('id, project_id, title, kind, starts_at, ends_at, location, details, created_by')
-    .eq('project_id', project.id).gte('starts_at', today.toISOString()).order('starts_at').limit(30);
-  const upcoming = data || [];
+    .eq('project_id', projectId).gte('starts_at', today.toISOString()).order('starts_at').limit(30);
+  return data || [];
+}
+
+// A project's goal: the event its owner picked (projects.target_event_id), else its next show.
+// Only events from today on count; a goal that has passed simply stops showing.
+// upcoming: the events from upcomingEvents(), when they were loaded already; otherwise they're loaded here.
+export function projectGoal(project, upcoming) {
+  if (!upcoming) return upcomingEvents(project.id).then((list) => projectGoal(project, list));
   const picked = project.target_event_id && upcoming.find((e) => e.id === project.target_event_id);
   if (picked) return { ...picked, picked: true };
   const show = upcoming.find((e) => e.kind === 'show');

@@ -5,7 +5,7 @@ import { cols, schema, fmtFine, notChoreo, canShareLinks, Unavailable, isMissing
 import { sb, $, $$, esc, timeAgo, toast, friendlyError, dialog, actionSheet, withUploadBar, wasCanceled, loadMembers, avatar, projectMark, wireImagePicker, TAKE_BUCKET, isPublicMedia } from '../client.js';
 import { ctx } from '../ctx.js';
 import { formationsRow, loadPlan, canEditFormations } from './formations.js';
-import { NOTE_SELECT, noteRow, tabs, empty, namesFor, projectGoal, daysUntil, daysLabel, nameMatches } from './shared.js';
+import { NOTE_SELECT, noteRow, tabs, empty, namesFor, projectGoal, upcomingEvents, daysUntil, daysLabel, nameMatches } from './shared.js';
 import { loadGroups, groupsSection, wireGroups } from './groups.js';
 import { memberWelcome, sampleOffer, samplePeek, track, seen, markSeen, onboarding } from '../onboarding.js';
 import { ic } from '../icons.js';
@@ -105,13 +105,15 @@ export async function restoreFromTrash(kind, id, after = () => {}) {
 
 // Shared header + tabs for every project screen.
 export async function loadProject(projectId) {
-  const [{ data: project, error }, members] = await Promise.all([
+  // The goal (the next show) only needs the project's id, so it loads alongside rather than after.
+  const [{ data: project, error }, members, upcoming] = await Promise.all([
     sb.from('projects').select(cols('id, title, image_url, is_sample, created_at, created_by, target_event_id, allow_share_cards, auto_recap, choreo_video_id, choreo_youtube, choreo_title, choreo_bpm, choreo_count_start, members_share_practice, members_share_links, members_edit_formations')).eq('id', projectId).single(),
-    loadMembers(projectId)
+    loadMembers(projectId),
+    upcomingEvents(projectId)
   ]);
   if (isMissingRow(error)) throw new Unavailable('This project isn’t available', 'It may have been deleted or moved to the Trash, or you’re no longer in it.', ['/app/projects', 'Go to Projects']);
   if (error) throw error;
-  const goal = await projectGoal(project);
+  const goal = projectGoal(project, upcoming);
   const me = ctx.state.session.user.id;
   const isOwner = members.some((m) => m.user_id === me && m.role === 'owner');
   return { project, members, isOwner, me, goal };
