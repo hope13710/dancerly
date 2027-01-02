@@ -110,7 +110,9 @@ export const TAKE_TYPES = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video
 // ---------- Small DOM helpers shared by every view ----------
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-export const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// esc lives in its own module so pages that don't load the client (the landing's formations demo) can use it too.
+import { esc } from './esc.js';
+export { esc };
 export const initials = (name) => String(name || '?').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
 // Profile photos, remembered as profiles load, so any avatar can show a face instead of initials.
