@@ -920,3 +920,14 @@ h3 { letter-spacing: -0.01em; }
 .note-card { background: var(--color-neutral-800); border-color: transparent; }
 .cp-vis { display: inline-flex; align-items: center; gap: 6px; }
 .cp-vis .ic { width: 14px; height: 14px; opacity: 0.8; }
+
+/* ---------- Tap, hover and keyboard focus ---------- */
+/* No grey or blue flash from the phone's browser on tap; controls show their own states instead. */
+html { -webkit-tap-highlight-color: transparent; }
+:where(a, button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* FAQ: the whole card answers. Hover darkens the edge; a press tints the card inside its rounded corners. */
+details { transition: border-color 0.15s ease, background-color 0.15s ease; }
+@media (hover: hover) { details:hover { border-color: var(--color-neutral-300); } }
+details:has(> summary:active) { background: var(--color-neutral-50); }
+summary:focus-visible { outline: none; }
+details:has(> summary:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
