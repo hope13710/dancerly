@@ -179,7 +179,7 @@ export async function showEvent(e, refresh, projectId) {
   }
   if (!choice || choice.action || e.created_by !== me) return;
   if (choice.extra) {
-    const sure = await dialog({ title: 'Delete this event?', confirm: 'Delete', danger: true });
+    const sure = await dialog({ title: 'Delete this event?', body: 'It’s removed from everyone’s calendar. Events don’t go to the Trash, so this can’t be undone.', confirm: 'Delete', danger: true });
     if (!sure) return;
     const { error } = await sb.from('project_events').delete().eq('id', e.id);
     if (error) return toast(friendlyError(error), 'error');
@@ -200,11 +200,14 @@ export async function editEvent({ projectId = null, date = null, event = null, r
   // Built-in types first, then the ones your teams already use.
   const { data: used } = await sb.from('project_events').select('kind').in('project_id', projects.map((p) => p.id)).order('created_at', { ascending: false }).limit(300);
   const kinds = [...new Set(['rehearsal', 'show', 'other', ...(used || []).map((u) => u.kind), ...(event ? [event.kind] : [])])];
+  // Which project it's in: picked when adding from the calendar, and shown (and changeable) when editing,
+  // so an event can move to the right project. Not from inside one project's calendar when adding.
+  const pickable = event ? projects.filter((p) => !p.is_sample || p.id === event.project_id) : projectId ? [] : projects;
   const el = document.createElement('dialog');
   el.className = 'dialog';
   el.innerHTML = `<form method="dialog" class="dialog-card">
     <h2>${event ? 'Edit event' : 'Add event'}</h2>
-    ${!projectId && !event && projects.length > 1 ? `<label class="field"><span>Project</span><select name="project">${projects.map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}</select></label>` : ''}
+    ${pickable.length > 1 ? `<label class="field"><span>Project</span><select name="project">${pickable.map((p) => `<option value="${p.id}" ${p.id === (event?.project_id || projectId) ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>` : ''}
     <label class="field"><span>Title</span><input name="title" maxlength="120" required value="${esc(event?.title || '')}" placeholder="Full rehearsal" /></label>
     <label class="field"><span>Type</span><select name="kind" data-kind>${kinds.map((k) => `<option value="${esc(k)}" ${(event?.kind || 'rehearsal') === k ? 'selected' : ''}>${esc(kindLabel(k))}</option>`).join('')}<option value="__new">New type…</option></select></label>
     <label class="field" data-new-kind hidden><span>New type</span><input name="newKind" maxlength="30" placeholder="Class, Workshop, Filming…" /></label>
@@ -242,11 +245,12 @@ export async function editEvent({ projectId = null, date = null, event = null, r
   let ends = values.end ? new Date(`${values.date}T${values.end}`) : null;
   if (ends && ends < starts) ends = new Date(ends.getTime() + 864e5); // ends after midnight
   const row = { title: values.title, kind: values.kind, starts_at: starts.toISOString(), ends_at: ends?.toISOString() || null, location: values.location || null, details: values.details || null };
+  const moved = event && values.project && values.project !== event.project_id;
   const { error } = event
-    ? await sb.from('project_events').update(row).eq('id', event.id)
+    ? await sb.from('project_events').update(moved ? { ...row, project_id: values.project } : row).eq('id', event.id)
     : await sb.from('project_events').insert({ ...row, project_id: values.project });
   if (error) return toast(friendlyError(error), 'error');
-  toast(event ? 'Event updated.' : 'Event added.');
+  toast(moved ? `Event moved to ${ctx.state.projects.find((p) => p.id === values.project)?.title || 'the other project'}.` : event ? 'Event updated.' : 'Event added.');
   if (refresh) refresh(); else ctx.route();
 }
 

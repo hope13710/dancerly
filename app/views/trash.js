@@ -14,7 +14,7 @@ const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(iso).getTime() + KEEP_
 export async function renderTrash() {
   const { view, setCrumbs } = ctx;
   setCrumbs([['Trash']]);
-  const head = pageHead('Trash', { sub: `Deleted projects, videos, and takes stay here for ${KEEP_DAYS} days, then they’re gone for good.` });
+  const head = pageHead('Trash', { sub: `Deleted projects, videos, and takes stay here for ${KEEP_DAYS} days, then they’re gone for good. Pages, events, and assignments are deleted right away, and say so before you delete them.` });
   if (!schema.trash) {
     view.innerHTML = `<section class="page narrow">${head}${empty('trash', 'Trash isn’t set up yet', 'Deleted videos are removed right away for now.')}</section>`;
     return;

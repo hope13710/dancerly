@@ -198,6 +198,8 @@ export async function renderPage(projectId, pageId) {
     notifyMentions(page.id, before, body, p.me, p.members);
     setState('Saved');
     titleView.textContent = title;
+    // The breadcrumb and the browser tab follow the new title right away, not after the next visit.
+    ctx.setCrumbs([['Projects', '/app/projects'], [p.project.title, `/app/p/${projectId}`], ['Pages', `/app/p/${projectId}/pages`], [title]]);
     return true;
   }
   // Someone saved this page since you opened it: show it, and let the person choose (as Google Docs does offline).
@@ -380,7 +382,7 @@ export async function renderPage(projectId, pageId) {
       toast(page.pinned ? 'Pinned. It’s first on the Overview.' : 'Unpinned.');
     }
     if (choice === 'delete') {
-      const ok = await dialog({ title: `Delete “${titleEl.value || page.title}”?`, body: 'It’s gone for everyone on the project. This can’t be undone.', confirm: 'Delete', danger: true });
+      const ok = await dialog({ title: `Delete “${titleEl.value || page.title}”?`, body: 'It’s gone for everyone on the project. Pages don’t go to the Trash, so this can’t be undone.', confirm: 'Delete', danger: true });
       if (!ok) return;
       pending = false;
       const { error: e3 } = await sb.from('project_pages').delete().eq('id', page.id);

@@ -10285,9 +10285,15 @@ body.is-guest .tabbar {
   .chip-btn,
   .panel-head .link,
   .uploader,
-  .project-head .members {
+  .project-head .members,
+  .icon-btn.more-btn,
+  .page-head .btn:not(.small),
+  .project-head .btn:not(.small) {
     position: relative;
   }
+  .icon-btn.more-btn::after,
+  .page-head .btn:not(.small)::after,
+  .project-head .btn:not(.small)::after,
   .time-chip::after,
   .cat-btn::after,
   .btn.small::after,

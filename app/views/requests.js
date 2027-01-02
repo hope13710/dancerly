@@ -214,7 +214,7 @@ export async function renderRequest(projectId, requestId) {
       ${refTake && refOpen ? `<p class="brief-ref muted">${`${refOpen} open ${refOpen === 1 ? 'note' : 'notes'} on this take`} · <a class="link" href="${refHref}" data-link>View</a></p>` : ''}
     </section>` : ''}
     <section class="panel">
-      <div class="panel-head"><div><h2>Submissions</h2><p class="muted">${submitted} of ${subs.length} submitted${missing && r.status === 'active' ? ` · ${missing} still to go` : ''}</p></div>
+      <div class="panel-head"><div><h2>Submissions</h2><p class="muted">${subs.length ? `${submitted} of ${subs.length} submitted${missing && r.status === 'active' ? ` · ${missing} still to go` : ''}` : r.everyone ? 'Nobody else has joined yet' : 'Nobody is assigned'}</p></div>
         ${canManage && missing && r.status === 'active' ? `<button class="btn small" data-remind ${r.last_reminded_at && Date.now() - new Date(r.last_reminded_at) < 36e5 ? 'disabled title="You can remind again an hour after the last reminder"' : ''}>Remind ${missing === 1 ? '1 person' : `${missing} people`}</button>` : ''}</div>
       <div class="progress"><i style="width:${subs.length ? (submitted / subs.length) * 100 : 0}%"></i></div>
       <div class="list flush">${subs.map((s) => `<${s.video ? `a href="/app/p/${projectId}/v/${s.video.id}" data-link` : 'div'} class="row">
@@ -222,12 +222,16 @@ export async function renderRequest(projectId, requestId) {
         <span class="row-main"><span class="row-title">${esc(s.member.name)}${s.member.user_id === me ? ' <span class="tag">You</span>' : ''}</span>
           <span class="row-meta">${s.video ? `${esc(s.video.title)} · ${s.latest ? `Take ${s.latest.number} · ${timeAgo(s.latest.created_at)}` : 'no take yet'}` : 'Nothing yet'}</span>${s.latest?.message ? `<span class="row-quote">“${esc(s.latest.message)}”</span>` : ''}</span>
         <span class="row-side">${pill(s.state)}${s.video ? `<span class="chev">${ic('right', 'solo')}</span>` : ''}</span>
-      </${s.video ? 'a' : 'div'}>`).join('') || '<p class="panel-empty">Nobody is assigned.</p>'}</div>
+      </${s.video ? 'a' : 'div'}>`).join('') || (r.everyone
+        // "For everyone" means everyone but whoever asked, including people who join later: say that, not "nobody".
+        ? `<p class="panel-empty">This is for everyone on the project except you. Nobody else has joined yet; whoever joins is asked for this video.${canManage ? ' <button type="button" class="link" data-invite-req>Invite people</button>' : ''}</p>`
+        : '<p class="panel-empty">Nobody is assigned. Edit the assignment to pick who it’s for.</p>')}</div>
     </section>
   </section>`;
 
   $('[data-submit]')?.addEventListener('click', () => createVideo(projectId, { request: { ...r, author_name: author } }));
   $('[data-close]')?.addEventListener('click', () => setStatus('closed'));
+  $('[data-invite-req]')?.addEventListener('click', () => copyInvite(projectId, 'assignment'));
   $('[data-remind]')?.addEventListener('click', async () => {
     const { data: sent, error } = await sb.rpc('remind_request', { p_request: r.id });
     if (error) return toast(friendlyError(error), 'error');
@@ -246,7 +250,7 @@ export async function renderRequest(projectId, requestId) {
       ...(r.status === 'closed' ? [{ value: 'delete', icon: 'trash', label: 'Delete assignment', danger: true }] : [])
     ] });
     if (choice === 'delete') {
-      const ok = await dialog({ title: 'Delete this assignment?', body: 'Submitted videos and their notes stay in the project.', confirm: 'Delete', danger: true });
+      const ok = await dialog({ title: 'Delete this assignment?', body: 'Submitted videos and their notes stay in the project. Assignments don’t go to the Trash, so this can’t be undone.', confirm: 'Delete', danger: true });
       if (!ok) return;
       const { error } = await sb.from('requests').delete().eq('id', r.id);
       if (error) return toast(friendlyError(error), 'error');

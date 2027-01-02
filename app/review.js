@@ -506,6 +506,9 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     // Narrow phones show the icon alone; while waiting for B, a short “B” says what the next tap does.
     ab.innerHTML = ic('loop') + `<span class="ctl-label">${r.abStart !== null ? `Set B · from ${fmt(r.abStart)}` : abOn ? 'A–B on' : 'A–B'}</span>${r.abStart !== null ? '<span class="ctl-short" aria-hidden="true">B</span>' : ''}`;
     ab.setAttribute('aria-pressed', String(r.abStart !== null || abOn));
+    // What the button does next, for screen readers too (its visible words shrink to an icon on phones).
+    const abLabel = r.abStart !== null ? `Set the loop end (B). Loop starts at ${fmt(r.abStart)}` : abOn ? 'A–B loop on. Tap to stop looping' : 'A–B loop: tap at the start, then at the end';
+    if (ab.getAttribute('aria-label') !== abLabel) ab.setAttribute('aria-label', abLabel);
     $('[data-loop-range]').hidden = !(r.mode === 'range' && r.rangeStart !== null && r.rangeEnd !== null);
     // Repainted every frame, so only touch the chip when it changes — replacing it mid-click swallowed the ✕.
     const chip = r.loop ? `${ic('loop')}Looping ${fmt(r.loop.start)}–${fmt(r.loop.end)} <button type="button" data-clearloop aria-label="Stop looping">${ic('x', 'solo')}</button>` : '';

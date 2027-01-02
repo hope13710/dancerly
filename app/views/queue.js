@@ -54,7 +54,7 @@ export async function renderQueue() {
   const alone = !list.length && show !== 'overdue' && !(await hasTeammates());
 
   view.innerHTML = `<section class="page narrow-wide">
-    ${pageHead('Inbox', { actions: list.length && show !== 'overdue' ? '<button class="btn primary" data-start>Start reviewing</button>' : '' })}
+    ${pageHead('Inbox', { sub: 'What needs you: replies, @mentions, fixed notes, and new takes to watch.', actions: list.length && show !== 'overdue' ? '<button class="btn primary" data-start>Start reviewing</button>' : '' })}
     ${tabs([['all', 'All', '/app/inbox'], ['unread', 'Unread', '/app/inbox?show=unread'], ['mentions', 'Mentions', '/app/inbox?show=mentions'], ['review', 'To review', '/app/queue', needs.length]], 'review')}
     <div class="filters"><div class="seg small" role="group" aria-label="Filter">${[['needs', 'New videos', needs.length], ['resubmitted', 'Resubmitted', resubmitted.length], ['overdue', 'Late', overdue.length]].map(([k, label, n]) => `<a href="${url({ show: k })}" data-link aria-selected="${k === show}">${label} <span>${n}</span></a>`).join('')}</div></div>
     <p class="muted queue-sub">New takes you haven’t watched yet, oldest first.</p>

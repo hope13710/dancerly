@@ -56,7 +56,9 @@ function drawStage(g, box, { plan, names, view, pos, me }) {
     g.fillStyle = open ? s.color : '#fff';
     g.font = `800 ${Math.round(u * 0.27)}px ${FONT}`;
     g.fillText(String(s.number), x, y + u * 0.01);
-    const label = spotLabel(s, names).split(' ')[0];
+    // First names only, to fit under the dot; an unnamed spot keeps its number ("Spot 2", not "Spot").
+    const full = spotLabel(s, names);
+    const label = full === `Spot ${s.number}` ? full : full.split(' ')[0];
     g.font = `600 ${Math.round(u * 0.2)}px ${FONT}`;
     g.fillStyle = TEXT;
     g.fillText(label, x, y + 0.5 * u);
