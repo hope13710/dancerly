@@ -49,6 +49,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen
 // The dim layer belongs to the menu (so the tap doesn't also hit a link underneath): a tap below the menu's panel closes it.
 menu.addEventListener('click', (e) => { if (e.target === menu && e.clientY > menu.getBoundingClientRect().bottom) setMenu(false); });
 matchMedia('(max-width: 680px)').addEventListener('change', (e) => { if (!e.matches) setMenu(false); });
+// The page behind an open menu stays put. Scroll input is blocked rather than the page frozen with overflow:hidden,
+// which knocked the sticky header and the menu off screen when the menu was opened partway down the page.
+const holdPage = (e) => { if (menuOpen()) e.preventDefault(); };
+document.addEventListener('touchmove', holdPage, { passive: false });
+document.addEventListener('wheel', holdPage, { passive: false });
+const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown']);
+document.addEventListener('keydown', (e) => { if (menuOpen() && SCROLL_KEYS.has(e.key) && !e.target.closest?.('input, textarea, select, button, a')) e.preventDefault(); });
 
 window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
 
