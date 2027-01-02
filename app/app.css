@@ -11839,3 +11839,18 @@ main h2 { letter-spacing: var(--tracking-title); }
   .fm-view.has-video .fm-stage { max-height: 134px; }
   .fm-view.has-video ~ .fm-controls { row-gap: var(--space-4); padding-block: 0; }
 }
+
+/* ===== Touch: a 44px tap area on small targets, with no change to how they look ===== */
+/* Phones and tablets only (a mouse keeps today's sizes). Each target gets an invisible area centred on it. */
+@media (pointer: coarse) {
+  .nf-pill, .seg > button, .seg > a, .topbar .brand, a.person { position: relative; }
+  .nf-pill::after, .seg > button::after, .seg > a::after, .topbar .brand::after, a.person::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%);
+  }
+  /* The filter row scrolls sideways, which would clip the pills' tap area: room for it inside the row, not around it. */
+  .nf-pills { padding-block: var(--space-6); margin-block: calc(-1 * var(--space-6)); }
+  /* Inline time chips sit between lines of a note: taller than the chip, short of the lines around it. */
+  .time-chip::after { height: 32px; }
+  /* A fixed note shrinks to one clipped line: room inside it for its chip's tap area. */
+  .note.is-resolved:not(.selected) .note-body { padding-block: var(--space-6); margin-block: calc(var(--space-8) - var(--space-6)); }
+}
