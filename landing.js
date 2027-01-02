@@ -300,6 +300,45 @@ else {
     row.addEventListener('scroll', paint, { passive: true });
     addEventListener('resize', paint, { passive: true });
     paint();
+    // Mouse: grab and drag the row, as with a finger. It only counts as a drag past 5px, so clicks inside a card still
+    // work; on release it settles on the nearest card, or the next one over when flung past 60px.
+    let drag = null;
+    row.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag = { x: e.clientX, left: row.scrollLeft, moved: false, id: e.pointerId };
+    });
+    row.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 5) return;
+        drag.moved = true;
+        row.setPointerCapture(e.pointerId);
+        row.classList.add('dragging');
+      }
+      row.scrollLeft = drag.left - dx;
+    });
+    const drop = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { moved, left } = drag;
+      drag = null;
+      if (!moved) return;
+      row.classList.remove('dragging');
+      const x = row.scrollLeft, dx = left - x;
+      let to = tiles.reduce((best, t) => (Math.abs(pos(t) - x) < Math.abs(pos(best) - x) ? t : best), tiles[0]);
+      if (Math.abs(dx) > 60 && Math.abs(pos(to) - left) < 8) {
+        const i = tiles.indexOf(to) + (dx < 0 ? 1 : -1);
+        to = tiles[Math.max(0, Math.min(tiles.length - 1, i))];
+      }
+      row.scrollTo({ left: pos(to) });
+      // the click that ends a drag doesn't open anything inside the card
+      const swallow = (c) => { c.preventDefault(); c.stopPropagation(); };
+      row.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => row.removeEventListener('click', swallow, { capture: true }), 0);
+    };
+    row.addEventListener('pointerup', drop);
+    row.addEventListener('pointercancel', drop);
+    row.addEventListener('dragstart', (e) => e.preventDefault());
   }
 }
 

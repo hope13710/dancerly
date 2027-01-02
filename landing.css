@@ -1175,3 +1175,9 @@ html:not(.signed-in) .in-only, html.signed-in .out-only { display: none !importa
 .page-strip { padding: 12px 16px; }
 /* the demo steps are centered: even room on both sides instead of the list's default indent */
 .hero-steps { padding-inline: 16px; }
+/* Team cards on computers: the row can be grabbed and dragged with the mouse (landing.js). */
+@media (pointer: fine) {
+  .bento.bento-projects { cursor: grab; }
+  .bento.bento-projects.dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+  .bento.bento-projects.dragging * { pointer-events: none; }
+}
