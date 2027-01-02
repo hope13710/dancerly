@@ -383,6 +383,7 @@ export async function renderPractice(projectId, guest = null) {
   let onLoopChange = null; // repaints the note's bar when its loop stops or starts
   let countsUi = null; // the counts panel (set up below, once the player exists)
   let toggleStage = null; // shows or hides the small stage (S), when there are formations
+  let setPipBig = null; // makes the small stage over the video bigger or smaller
   let fit = null; // sizes the player in full screen (set up below)
   let looping = false; // a section loops only once someone picks it
   const wanted = params.get('section');
@@ -417,6 +418,7 @@ export async function renderPractice(projectId, guest = null) {
           </div>
           ${hasStage ? '<div class="fm-pane" data-fm-pane hidden></div>' : ''}
         </div>
+        ${hasStage ? '<div class="fm-pip-info" data-pip-info hidden></div>' : ''}
         <div class="timeline"><span data-cur>00:00</span><div class="track" data-track role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0"><span class="t-bands" data-bands></span><span class="t-loop" data-tloop hidden></span><span class="t-draft" data-tdraft hidden></span><span class="t-fill" data-tfill></span><span class="t-head" data-thead></span></div><span data-dur>--:--</span></div>
         <div class="controls practice-controls">
           <button data-play aria-label="Play (Space)">${ic('play', 'solo')}</button>
@@ -481,9 +483,28 @@ export async function renderPractice(projectId, guest = null) {
       view: mirror ? 'mirror' : 'audience',
       href: guest ? null : `${base}/formations`
     });
+    // The map floats small over the video's corner (only the stage and your dot); where you go next and the
+    // formation's note sit in a line under the video, readable at any size. Tap the map for a bigger one, tap again
+    // (or Esc) to shrink it. Its link still opens Formations.
+    const info = $('[data-pip-info]');
+    info.append(stagePane.querySelector('[data-mini-next]'), stagePane.querySelector('[data-mini-memo]'));
+    stagePane.setAttribute('role', 'button');
+    stagePane.tabIndex = 0;
+    setPipBig = (big) => {
+      stagePane.classList.toggle('big', big);
+      stagePane.setAttribute('aria-expanded', String(big));
+      stagePane.setAttribute('aria-label', big ? 'Formation map, large. Select to make it smaller' : 'Formation map. Select to make it bigger');
+    };
+    setPipBig(false);
+    stagePane.addEventListener('click', (ev) => { if (!ev.target.closest('.fm-mini-open')) setPipBig(!stagePane.classList.contains('big')); });
+    stagePane.addEventListener('keydown', (ev) => {
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === stagePane) { ev.preventDefault(); ev.stopPropagation(); setPipBig(!stagePane.classList.contains('big')); }
+    });
     const setStage = (on, { remember = true } = {}) => {
       stagePane.hidden = !on;
-      $('[data-pair]').classList.toggle('with-stage', on);
+      info.hidden = !on;
+      if (!on) setPipBig(false);
+      $('[data-pair]').classList.toggle('with-pip', on);
       $('[data-fm-toggle]').setAttribute('aria-pressed', String(on));
       if (remember) save(STAGE_KEY, on ? '1' : '0');
       if (on) mini.update(player.time, !player.paused);
@@ -980,6 +1001,7 @@ export async function renderPractice(projectId, guest = null) {
     else if (k === 't' && canCount) countsUi.tap();
     else if (k === 'f') toggleFull();
     else if (k === 's') startMark();
+    else if (k === 'escape' && stagePane.classList?.contains('big')) setPipBig(false);
     else if (k === 'escape' && col.classList.contains('is-full') && !fsElement()) toggleFull();
     else if (k === 'escape' && mark) cancelMark();
     else if (k === 'escape' && looping) { looping = false; current = -1; paintSections(); }

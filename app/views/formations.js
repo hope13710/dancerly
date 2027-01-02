@@ -103,7 +103,8 @@ export async function renderFormations(projectId, guest = null) {
   let saveTimer = 0;
   let side = canEdit ? 'formation' : 'dancers';
   let stageView = read(VIEW_KEY, canEdit || !me ? 'audience' : 'dancer') === 'dancer' ? 'dancer' : 'audience';
-  let showVideo = read(VIDEO_KEY, matchMedia('(min-width: 901px)').matches ? '1' : '0') === '1';
+  // The stage starts on its own (the video is a reference you open); after that, as you left it.
+  let showVideo = read(VIDEO_KEY, '0') === '1';
   const hasVideo = () => media.ref.kind !== 'none';
   const cleanups = [];
   const doc = () => ({ ...plan, counts, sections: shownSections() });
@@ -319,6 +320,17 @@ export async function renderFormations(projectId, guest = null) {
     btn.title = `Show ${title} beside the stage`;
     $('[data-video-box]').hidden = !(showVideo && hasVideo());
     $('[data-fm-view]').classList.toggle('has-video', showVideo && hasVideo());
+    placePip();
+  }
+  // Phones and tablets: the video floats small over the stage's top corner (under the line above the stage), so the
+  // stage and timeline keep their place on screen. Tap it for a bigger view, tap again to shrink.
+  function pipOn() { return matchMedia('(max-width: 900px)').matches; }
+  function placePip() {
+    const box = $('[data-video-box]');
+    const svg = $('[data-stage] .fm-stage');
+    if (!box || !svg || box.hidden || !pipOn()) { if (box) box.style.top = ''; return; }
+    const view = $('[data-fm-view]').getBoundingClientRect();
+    box.style.top = `${Math.round(svg.getBoundingClientRect().top - view.top + 8)}px`;
   }
   // The video beside the stage keeps up with the formations (its offset: seconds after the formations' time).
   const syncFollower = (at = now()) => follower?.sync(at + (media.ref.offset || 0), isPlaying(), 1);
@@ -328,13 +340,13 @@ export async function renderFormations(projectId, guest = null) {
     editable: canEdit,
     onSelect: (id) => { selSpot = id; if (id) editHere(); paintStage(); paintPanel(); },
     onMove: (id, pt) => {
-      if (!dragging) { checkpoint(); dragging = true; }
+      if (!dragging) { checkpoint(); dragging = true; $('[data-fm-view]').classList.add('placing'); }
       const s = editHere();
       if (!s) return;
       s.pos[id] = pt;
       paintStage();
     },
-    onMoveEnd: () => { dragging = false; changed(); }
+    onMoveEnd: () => { dragging = false; $('[data-fm-view]').classList.remove('placing'); changed(); }
   });
   stage.set({ stage: plan.stage, spots: plan.spots, names, me, view: stageView });
 
@@ -352,9 +364,16 @@ export async function renderFormations(projectId, guest = null) {
     tl.layout(doc(), length(), selId);
     tl.setTime(now());
   }
-  const ro = new ResizeObserver(() => tl && relayout());
+  const ro = new ResizeObserver(() => { if (tl) relayout(); placePip(); });
   ro.observe($('[data-timeline]'));
+  ro.observe($('[data-stage]'));
   cleanups.push(() => ro.disconnect());
+  $('[data-video-box]').addEventListener('click', (ev) => {
+    if (!pipOn()) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    $('[data-video-box]').classList.toggle('big');
+  }, { capture: true });
 
   const selected = () => plan.scenes.find((s) => s.id === selId) || null;
   const inHold = (s, t) => s && t >= s.at - 0.001 && t <= sceneEnd(s) + 0.001;
