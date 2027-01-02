@@ -906,3 +906,17 @@ h3 { letter-spacing: -0.01em; }
 .fm-demo .muted { color: var(--color-text-muted); }
 .fm-demo .ic { width: 20px; height: 20px; }
 @media (max-width: 680px) { .fmd-title { display: none; } .fmd-top { justify-content: center; } .fm-demo .fm-stage { max-height: none; } .fm-demo .fm-hint { min-height: 3em; } }
+
+/* ---------- Matched to the app (review, practice): the same play button, section rows, and controls ---------- */
+.rv-controls > span:first-child, .pr-controls > .pc-btn:first-child { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--color-neutral-0); color: var(--color-neutral-900); }
+.rv-controls > span:first-child .ic, .pr-controls > .pc-btn:first-child .ic { fill: currentColor; stroke: none; width: 16px; height: 16px; }
+.pc-step { padding: 4px 7px; }
+.pr-timeline { display: flex; align-items: center; gap: 8px; }
+.pr-timeline .pr-track { flex: 1; min-width: 0; }
+.pr-timeline .rv-time { font-size: 11px; color: var(--color-neutral-300); font-variant-numeric: tabular-nums; }
+.pr-sec-head { margin: 4px 0 2px; font-size: 13px; color: var(--color-neutral-400); }
+.pr-sec-head b { color: var(--color-neutral-0); margin-right: 4px; }
+.pr-sec > span:first-of-type { flex-direction: column; align-items: flex-start; gap: 1px; }
+.note-card { background: var(--color-neutral-800); border-color: transparent; }
+.cp-vis { display: inline-flex; align-items: center; gap: 6px; }
+.cp-vis .ic { width: 14px; height: 14px; opacity: 0.8; }
