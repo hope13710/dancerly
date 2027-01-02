@@ -60,11 +60,18 @@ document.addEventListener('keydown', (e) => { if (menuOpen() && SCROLL_KEYS.has(
 
 window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
 
-// The header's Start free stays out of the way while the hero's own button is on screen, and fades in once you've
-// scrolled past it (signed in or not: the hero offers the same button).
+// The header's Start free (Open dancerly when signed in) shows only when no other main button is on screen: it fades in
+// once you've scrolled past the hero's button, and out again while the closing band's button is in view.
 const heroCta = $('[data-hero-cta]');
+const finalCta = $('.final-card .hero-cta');
 if (!heroCta || !('IntersectionObserver' in window)) nav.classList.add('cta-on');
-else new IntersectionObserver(([e]) => nav.classList.toggle('cta-on', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(heroCta);
+else {
+  let pastHero = false;
+  let finalInView = false;
+  const paintCta = () => nav.classList.toggle('cta-on', pastHero && !finalInView);
+  new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting && e.boundingClientRect.top < 0; paintCta(); }).observe(heroCta);
+  if (finalCta) new IntersectionObserver(([e]) => { finalInView = e.isIntersecting; paintCta(); }).observe(finalCta);
+}
 
 // Product modules play their little animation once, when they're mostly on screen.
 const played = new IntersectionObserver((entries) => {
