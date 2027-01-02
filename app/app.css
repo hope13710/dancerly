@@ -11369,6 +11369,10 @@ main h2 { letter-spacing: var(--tracking-title); }
 }
 .fm-preset:hover { border-color: var(--color-border-strong); color: var(--color-text); }
 .fm-preset:active { transform: scale(0.97); }
+.fm-field-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.fm-field-head > span { font-size: var(--font-size-12); font-weight: 600; color: var(--color-text-muted); }
+.fm-field-head .link-btn { margin: 0; font-size: var(--font-size-13); position: relative; }
+@media (pointer: coarse) { .fm-field-head .link-btn::after { content: ''; position: absolute; inset: -12px -8px; } }
 .fm-nudge { display: grid; grid-template-columns: repeat(3, var(--control-lg)); grid-template-areas: ". u ." "l d r"; gap: var(--space-4); }
 .fm-nudge button {
   display: grid; place-items: center; height: var(--control-lg); padding: 0;

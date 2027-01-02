@@ -537,14 +537,14 @@ export async function renderFormations(projectId, guest = null) {
       <label class="fm-field"><span>Name <small>optional</small></span><input data-scene-label maxlength="40" placeholder="${esc(sectionName(s) || 'Intro, Chorus 1…')}" value="${esc(s?.label || '')}" /></label>
       <label class="fm-field"><span>Notes for the team <small>optional</small></span><textarea data-scene-note rows="3" maxlength="280" placeholder="Who passes in front, where to look, what to watch for">${esc(s?.note || '')}</textarea><small class="muted">Everyone sees this with the formation, here and in Practice.</small></label>
       <div class="fm-field"><span>Shapes</span><div class="fm-presets" role="group" aria-label="Shapes">${PRESETS.map((x) => `<button type="button" class="fm-preset" data-preset="${x.id}">${thumb(presetPoints(x.id, plan.spots.length), plan.spots.map((d) => d.color), { w: 56, h: 28, r: 2.4 })}<span>${x.name}</span></button>`).join('')}</div></div>
-      <div class="fm-field"><span>Move ${who ? esc(spotLabel(who, names)) : 'everyone'}</span>
+      <div class="fm-field"><div class="fm-field-head"><span>Move ${who ? esc(spotLabel(who, names)) : 'everyone'}</span>${who ? `<button type="button" class="link-btn" data-unpick>Move everyone</button>` : ''}</div>
         <div class="fm-nudge" role="group" aria-label="Move ${who ? esc(spotLabel(who, names)) : 'everyone'} half a step">
           <button type="button" data-nudge="0,1" aria-label="Back, away from the audience">${ic('up', 'solo')}</button>
           <button type="button" data-nudge="-1,0" aria-label="To stage right">${ic('back', 'solo')}</button>
           <button type="button" data-nudge="0,-1" aria-label="Front, toward the audience">${ic('down', 'solo')}</button>
           <button type="button" data-nudge="1,0" aria-label="To stage left">${ic('right', 'solo')}</button>
         </div>
-        <small>${who ? `<button type="button" class="link-btn" data-unpick>Move everyone instead</button>` : 'Pick a dancer on the stage to move just them.'}</small></div>
+        ${who ? '' : '<small>Pick a dancer on the stage to move just them.</small>'}</div>
       <button type="button" class="link-btn fm-flip" data-flip>${ic('mirror')}Flip this formation left to right</button>`;
     if (typing) { const f = $(typing.sel, panel); f.focus(); try { f.setSelectionRange(typing.at, typing.at); } catch {} }
   }
