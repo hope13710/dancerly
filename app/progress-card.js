@@ -156,11 +156,12 @@ export async function openCardEditor({ projectId, videoId, from = 'unknown' }) {
             </select></label>` : ''}
             <div class="ce-moment">
               <img alt="" data-ce-thumb />
-              <div><b>Moment <span data-ce-at>00:00</span></b><small>${c.single ? 'The card plays the 7 seconds around it' : `The card plays the 7 seconds around it, Take ${c.latest.number} on the same beat`}</small></div>
+              <div><b>Moment <span data-ce-at>00:00</span></b><small data-ce-moment-note data-video="${esc(c.single ? 'The card plays the 7 seconds around it' : `The card plays the 7 seconds around it, Take ${c.latest.number} on the same beat`)}" data-image="${esc(c.single ? 'The card shows this moment' : `The card shows this moment, Take ${c.latest.number} on the same beat`)}"></small></div>
               <button type="button" class="btn small" data-ce-pick>Change</button>
             </div>
           </section>
-          <p class="ce-tip">${ic('music')}Add the song with Instagram or TikTok’s music sticker. The card itself is silent.</p>
+          <p class="ce-tip" data-ce-tip-video>${ic('music')}Add the song with Instagram or TikTok’s music sticker. The card itself is silent.</p>
+          <p class="ce-tip" data-ce-tip-image hidden>${ic('image')}Saved as a picture: post it, or put it in your story.</p>
         </div>
         <div class="ce-done" data-ce-done hidden>
           <p class="ce-done-title">${ic('check')}<span data-ce-done-what>Your video is ready</span></p>
@@ -247,6 +248,11 @@ export async function openCardEditor({ projectId, videoId, from = 'unknown' }) {
   };
   const paint = () => {
     root.dataset.format = s.format;
+    // What the card does, said for the format picked: a video plays 7 seconds and is silent; a picture is one frame.
+    const note = $('[data-ce-moment-note]', el);
+    if (note) note.textContent = note.dataset[s.format === 'video' ? 'video' : 'image'];
+    $('[data-ce-tip-video]', el).hidden = s.format !== 'video';
+    $('[data-ce-tip-image]', el).hidden = s.format === 'video';
     $$('[data-ce-format]', el).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ceFormat === s.format)));
     $$('[data-ce-style]', el).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.ceStyle === s.style)));
     const label = $('[data-ce-create-label]', el);

@@ -154,7 +154,8 @@ export async function exportFormations({ plan, names, view, counts, title, me, l
   const as = audio ? new mb.AudioBufferSource({ codec: support.audio, bitrate: 160e3 }) : null;
   if (as) output.addAudioTrack(as);
   await output.start();
-  // Frames of the video beside the stage, in order; before it starts or after it ends, nothing is shown there.
+  // Frames of the video beside the stage, in order. Before it starts nothing is shown there; once it has ended, its
+  // last frame stays (a shorter video doesn't leave a black panel for the rest of the formations).
   const at = (i) => i / FPS + (video?.offset || 0);
   const inVideo = (i) => source && at(i) >= 0 && at(i) <= source.dur - 0.04;
   const wanted = [];
@@ -165,7 +166,7 @@ export async function exportFormations({ plan, names, view, counts, title, me, l
     if (as) await as.add(audio);
     for (let i = 0; i < n; i += 1) {
       if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
-      frame = inVideo(i) && frames ? (await frames.next()).value?.canvas || frame : null;
+      frame = inVideo(i) && frames ? (await frames.next()).value?.canvas || frame : source && at(i) > 0 ? frame : null;
       drawFrame(canvas, { plan, names, view, counts, title, me, frame, withVideo: Boolean(source), mirrorVideo: Boolean(video?.mirror), t: i / FPS, logo });
       await vs.add(i / FPS, 1 / FPS);
       if (i % 10 === 0) onProgress(i / n);

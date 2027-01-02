@@ -12,6 +12,12 @@ const files = ['index.html', '404.html', 'landing.css', 'landing.js', 'landing-f
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist');
 await Promise.all(files.map((file) => cp(file, `dist/${file}`)));
+// The footer's year is the year of the build, so it never goes stale ("© 2026" in the source).
+const year = String(new Date().getUTCFullYear());
+await Promise.all(files.filter((f) => f.endsWith('.html')).map(async (f) => {
+  const html = await readFile(`dist/${f}`, 'utf8');
+  await writeFile(`dist/${f}`, html.replace(/© \d{4} dancerly/g, `© ${year} dancerly`));
+}));
 await cp('app', 'dist/app', { recursive: true });
 await bundleApp();
 await cp('public', 'dist', { recursive: true });

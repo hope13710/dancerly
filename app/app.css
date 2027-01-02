@@ -3,6 +3,14 @@
    Design scale. Keep new styles on these steps so the app reads as one product:
    type 11 / 12 / 13 / 14 / 16 / 20 / 24 / 32px (nothing under 11px except initials inside avatars and badges)
    weight 400 / 500 / 600 / 700 · radius 4 / 6 / 8 / 12 / 16px, or round (50%, 999px) */
+/* Inter, served from dancerly (the landing page's files), so the app, sign-in and shared links set in the same type
+   as the landing page on every device, not whatever the system has (QA3). */
+@font-face { font-family: Inter; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/inter-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 800; font-display: swap; src: url(/fonts/inter-latin-800-normal.woff2) format("woff2"); }
+
 * {
   box-sizing: border-box;
 }
@@ -11660,3 +11668,35 @@ main h2 { letter-spacing: var(--tracking-title); }
   .tabs.project-tabs.more-right::after { right: 0; margin-left: calc(-1 * var(--space-32)); background: linear-gradient(90deg, transparent, var(--color-bg) 85%); }
   .tabs.project-tabs.more-left::before { left: 0; margin-right: calc(-1 * var(--space-32)); background: linear-gradient(270deg, transparent, var(--color-bg) 85%); order: -1; }
 }
+
+/* Phones (QA3): the video's control row fits on one line at 360–390px with every button a full 44px target,
+   touch screen or not. Sound goes (phones have volume buttons, and iOS ignores page volume anyway); the rest stay. */
+@media (max-width: 600px) {
+  .player-col .controls > button:not([data-play]),
+  .player-col .controls .speed-wrap > button,
+  .player-col .controls .vol-wrap > button { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 480px) {
+  .player-col .controls:not(.practice-controls) .vol-wrap { display: none; }
+  .player-col .controls:not(.practice-controls) .spacer { flex: 1 1 0; min-width: 0; }
+}
+@media (max-width: 400px) {
+  .player-col .controls:not(.practice-controls) > button[data-play] { width: 48px; height: 48px; }
+}
+/* Phones (QA3): the top bar's icons and the sample ribbon's buttons are full 44px targets, touch screen or not,
+   and "Exit sample" keeps its whole name wherever it fits. */
+@media (max-width: 600px) {
+  .topbar .icon-btn { min-width: 44px; min-height: 44px; }
+  .sample-bar .sample-actions .btn { min-height: 44px; }
+  .take-tabs .icon-btn, .take-tabs [aria-label="More actions"] { min-width: 44px; min-height: 44px; }
+}
+@media (min-width: 370px) and (max-width: 600px) {
+  .sample-bar .sample-actions a.btn .sb-long { display: inline; }
+  .sample-bar .sample-actions a.btn .sb-short { display: none; }
+}
+@media (max-width: 380px) {
+  .player-col .controls:not(.practice-controls) { padding-inline: var(--space-8); }
+}
+/* QA3: the project in "Invite people to …" reads as a dropdown (a bordered field with a chevron), not as a title. */
+.invite-project { border: 1px solid var(--color-border-strong, var(--color-border)); background: var(--color-bg); padding: var(--space-2) var(--space-8); }
+.invite-project .ic { opacity: 1; }

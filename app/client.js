@@ -450,6 +450,8 @@ export async function withUploadBar(label, task) {
   };
   draw(0, PHASE.check);
   // Out of the page (hidden, inert) whenever nothing is uploading, so its words never show or get read out.
+  // The hint is only in the page while something uploads (QA3: not left behind in the hidden bar).
+  bar.querySelector('[data-ub-hint]').textContent = 'You can keep working. Keep this tab open until it’s done.';
   bar.hidden = false; bar.inert = false; void bar.offsetWidth;
   bar.classList.add('show');
   document.body.classList.add('is-uploading');
@@ -468,7 +470,7 @@ export async function withUploadBar(label, task) {
       bar.classList.remove('show');
       document.body.classList.remove('is-uploading');
       bar.setAttribute('aria-hidden', 'true');
-      setTimeout(() => { if (!uploading) { fill.style.transform = 'scaleX(0)'; bar.hidden = true; bar.inert = true; } }, 300);
+      setTimeout(() => { if (!uploading) { fill.style.transform = 'scaleX(0)'; bar.hidden = true; bar.inert = true; bar.querySelector('[data-ub-hint]').textContent = ''; } }, 300);
     }
   }
 }

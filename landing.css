@@ -1090,3 +1090,9 @@ details:has(> summary:focus-visible) { outline: 2px solid var(--color-focus); ou
 
 .btn-mini { white-space: nowrap; flex: none; }
 .rq-main q { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* QA3: the practice mockup's control row never drops the full-screen button onto a line of its own. Labels go
+   once the row gets narrow (like the app's icon-only buttons), and on phones previous/next section give way,
+   as they do in the app under 480px. The loop chip keeps its own line below. */
+:has(> .pr-controls) { container-type: inline-size; }
+@container (max-width: 680px) { .pr-controls .pc-label { display: none; } .pr-controls .chip.on .ic { margin-right: 0; } }
+@media (max-width: 480px) { .pr-controls .pc-step { display: none; } }

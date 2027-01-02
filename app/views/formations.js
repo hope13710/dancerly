@@ -102,7 +102,7 @@ export async function renderFormations(projectId, guest = null) {
   let saving = null;
   let saveTimer = 0;
   let side = canEdit ? 'formation' : 'dancers';
-  let stageView = read(VIEW_KEY, canEdit ? 'audience' : 'dancer') === 'dancer' ? 'dancer' : 'audience';
+  let stageView = read(VIEW_KEY, canEdit || !me ? 'audience' : 'dancer') === 'dancer' ? 'dancer' : 'audience';
   let showVideo = read(VIDEO_KEY, matchMedia('(min-width: 901px)').matches ? '1' : '0') === '1';
   const hasVideo = () => media.ref.kind !== 'none';
   const cleanups = [];
@@ -392,7 +392,7 @@ export async function renderFormations(projectId, guest = null) {
     const list = sortScenes(plan.scenes);
     const n = list.findIndex((x) => x.id === selId) + 1;
     const spot = plan.spots.find((x) => x.id === selSpot);
-    const mine = plan.spots.find((x) => x.member_id === me);
+    const mine = me ? plan.spots.find((x) => x.member_id === me) : null;
     hint.classList.toggle('warn', close > 0);
     let text = '';
     const t = now();
@@ -568,7 +568,7 @@ export async function renderFormations(projectId, guest = null) {
       <div class="fm-side-head"><h2>Dancers <span class="muted">${plan.spots.length}</span></h2>${canEdit ? `<button type="button" class="btn small" data-add-spot ${plan.spots.length >= MAX_SPOTS ? 'disabled' : ''}>${ic('plus')}Add</button>` : ''}</div>
       ${canEdit ? '<p class="muted fm-side-note">Give each spot to someone in the project, or a name. An open spot shows as a dashed circle.</p>' : ''}
       <ul class="fm-spots">${plan.spots.map((s) => {
-        const mine = s.member_id === me;
+        const mine = Boolean(me) && s.member_id === me;
         if (!canEdit) return `<li class="${mine ? 'mine' : ''}"><span class="fm-swatch${!s.member_id && !s.name ? ' open' : ''}" style="--c:${s.color}">${s.number}</span><span class="fm-spot-name">${esc(spotLabel(s, names))}${mine ? ' <b>(you)</b>' : ''}</span></li>`;
         return `<li data-spot="${s.id}">
           <button type="button" class="fm-swatch${!s.member_id && !s.name ? ' open' : ''}" style="--c:${s.color}" data-color aria-label="Change the color of number ${s.number}" title="Change color">${s.number}</button>

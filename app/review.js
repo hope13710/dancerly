@@ -36,6 +36,8 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     .eq('video_id', videoId).order('t_start');
   let notesEarly = Promise.resolve(notesQuery());
   notesEarly.catch(() => {});
+  // A short loop shows tenths (00:01.2–00:01.7), so both ends never read as the same second.
+  const loopSpan = (l) => (l.end - l.start < 10 ? `${fmtFine(l.start)}–${fmtFine(l.end)}` : `${fmt(l.start)}–${fmt(l.end)}`);
   const [{ data: project, error: pErr }, { data: video, error: vErr }, { data: takes, error: tErr }, members] = await Promise.all([
     sb.from('projects').select(cols('id, title, is_sample, created_by, choreo_video_id, choreo_youtube, choreo_bpm, choreo_count_start, members_share_links')).eq('id', projectId).single(),
     sb.from('videos').select(`id, title, created_by, request_id, bpm, requests!videos_request_id_fkey(title)${schema.videoKind ? ', kind' : ''}`).eq('id', videoId).eq('project_id', projectId).single(),
@@ -518,7 +520,7 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     if (ab.getAttribute('aria-label') !== abLabel) ab.setAttribute('aria-label', abLabel);
     $('[data-loop-range]').hidden = !(r.mode === 'range' && r.rangeStart !== null && r.rangeEnd !== null);
     // Repainted every frame, so only touch the chip when it changes — replacing it mid-click swallowed the ✕.
-    const chip = r.loop ? `${ic('loop')}Looping ${fmt(r.loop.start)}–${fmt(r.loop.end)} <button type="button" data-clearloop aria-label="Stop looping">${ic('x', 'solo')}</button>` : '';
+    const chip = r.loop ? `${ic('loop')}Looping ${loopSpan(r.loop)} <button type="button" data-clearloop aria-label="Stop looping">${ic('x', 'solo')}</button>` : '';
     if (chip !== r.loopChip) { r.loopChip = chip; $('[data-loopchip]').innerHTML = chip; }
     const draft = $('[data-tdraft]');
     const showDraft = r.mode === 'range' && r.rangeStart !== null;
@@ -722,11 +724,13 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     r.loop = { id: null, start: Math.min(start, end), end: Math.max(start, end) };
     seek(r.loop.start, { start: true });
     paintNotes();
+    // Replaces "A set at …" in the status line, so it says what's happening now.
+    toast(`Looping ${loopSpan(r.loop)}. Tap A–B again to stop.`);
   }
   function abLoop() {
     const t = videoEl.currentTime || 0;
     if (r.loop && !r.loop.id) return setLoop(null);
-    if (r.abStart === null) { r.loop = null; r.abStart = t; paintNotes(); paintPlayer(); return toast(`A set at ${fmt(t)}. Play or scrub to the end, then tap again.`); }
+    if (r.abStart === null) { r.loop = null; r.abStart = t; paintNotes(); paintPlayer(); return toast(`A set at ${fmtFine(t)}. Play or scrub to the end, then tap again.`); }
     if (Math.abs(t - r.abStart) < 0.3) return toast('Move to where the loop should end, then tap again.');
     loopPart(r.abStart, t);
   }
@@ -1093,8 +1097,11 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
       play(false);
       const word = catLabel(starter.dataset.starter);
       r.starter = { key: starter.dataset.starter, prefix: `${word}:` };
+      // Keep what's written: only the topic at the start is added, or swapped for another.
+      const rest = CATEGORIES.map((c) => `${catLabel(c[0])}:`).reduce((t, pre) => (t.startsWith(pre) ? t.slice(pre.length) : t), input.value).replace(/^\s+/, '');
       $('[data-composer-open]')?.click();
-      input.value = `${word}: `;
+      input.value = `${word}: ${rest}`;
+      input.dispatchEvent(new Event('input'));
       focusInput();
       input.setSelectionRange(input.value.length, input.value.length);
       return;
