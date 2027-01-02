@@ -1,6 +1,8 @@
 // Landing page: nav, signed-in state, and the small product animations.
 import { rememberSource } from '/app/source.js';
+import { keepBrandName } from '/app/brand-name.js';
 rememberSource(); // ?ref=ig_dm etc., so a signup days later is still credited
+keepBrandName(); // so a browser translator doesn't turn the name into "dance-like"
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

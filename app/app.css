@@ -1427,8 +1427,13 @@ body.is-uploading .toast {
   .page-head h1 {
     font-size: var(--font-size-24);
   }
+  /* Edge to edge on a phone: the dark layout runs to the bottom of the screen instead of ending in a light strip. */
   .review {
-    padding: var(--space-12) 0 var(--space-40);
+    padding: var(--space-12) 0 0;
+  }
+  .review > .review-layout {
+    min-height: calc(100dvh - var(--space-12) - 60px - env(safe-area-inset-top));
+    padding-bottom: env(safe-area-inset-bottom);
   }
   .review-head {
     padding: 0 var(--space-16);
