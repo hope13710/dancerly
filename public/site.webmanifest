@@ -2,7 +2,7 @@
   "id": "/app",
   "name": "dancerly",
   "short_name": "dancerly",
-  "description": "Practice video feedback for dance teams.",
+  "description": "The rehearsal workspace for dance teams.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",

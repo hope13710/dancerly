@@ -830,7 +830,8 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     r.compare.src = src;
     r.compare.url = data.signedUrl;
     video2.poster = (src.thumb_path && (await thumbUrls([src.thumb_path]).catch(() => ({})))[src.thumb_path]) || '';
-    video2.src = data.signedUrl;
+    // No thumbnail yet: ask for the first frame, so the other take never starts as a black box.
+    video2.src = video2.poster ? data.signedUrl : `${data.signedUrl}#t=0.001`;
     $('[data-compare-label]').textContent = src.label;
     // Same tempo and both have count 1 → line them up count for count.
     const canCount = r.counts.start !== null && src.count_start !== null && src.bpm && r.counts.bpm && Math.abs(src.bpm - r.counts.bpm) < 0.5;

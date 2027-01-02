@@ -8,7 +8,9 @@
 // 2. Upload: TUS resumable upload to Supabase Storage in 6 MB chunks, retrying through dropped connections.
 //    The prepared file and the upload position are remembered, so picking the same file again after a
 //    reload continues where it stopped instead of starting over.
-import { Upload } from './vendor/tus-js-client-4.3.1.js';
+// The resumable-upload library loads with the first upload, not with the app.
+let tus = null;
+const loadTus = () => (tus ||= import('./vendor/tus-js-client-4.3.1.js'));
 import { grabStill, saveThumb } from './thumbs.js';
 import { sb, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, TAKE_BUCKET, MAX_TAKE_BYTES, TAKE_TYPES, schema } from './client.js';
 import { reportFailure } from './monitor.js';
@@ -168,7 +170,8 @@ function writeRecord(key, value) { try { localStorage.setItem(recordKey(key), JS
 function clearRecord(key) { try { localStorage.removeItem(recordKey(key)); } catch {} }
 
 // ---------- 2. Upload ----------
-function tusUpload(blob, { path, type, key }, onStage, signal) {
+async function tusUpload(blob, { path, type, key }, onStage, signal) {
+  const { Upload } = await loadTus();
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(canceled());
     const upload = new Upload(blob, {

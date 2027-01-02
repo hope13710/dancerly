@@ -46,7 +46,7 @@ export async function renderProjects() {
     ${projects.length ? `${real.length ? `<div class="cards">${real.map(card).join('')}</div>` : ''}
       ${sample ? `<h2 class="section-label">Try it out</h2><div class="cards">${card(sample)}</div>`
         : schema.firstRun ? '<div class="muted projects-sample"><span>Want to try things without touching real work?</span><button type="button" class="link-btn" data-open-sample="projects">Open the sample project</button></div>' : ''}`
-    : empty('folder', 'Create your first project', 'A project is one goal — a showcase, a competition, a class, or your own practice. Upload a practice video and start leaving notes.', `<button class="btn primary" data-new-project>+ New project</button>${schema.firstRun ? '<button class="btn" data-open-sample>Explore a sample first</button>' : ''}`)}
+    : empty('folder', 'Create your first project', 'A project is your rehearsal space for one piece: a showcase, a competition, a class, or your own practice. Bring in rehearsal videos, plan formations, and leave notes on the count.', `<button class="btn primary" data-new-project>+ New project</button>${schema.firstRun ? '<button class="btn" data-open-sample>Explore a sample first</button>' : ''}`)}
   </section>`;
   $$('[data-new-project]').forEach((b) => b.addEventListener('click', createProject));
 }
@@ -120,12 +120,17 @@ export async function loadProject(projectId) {
 // Four tabs people use every week; the rest one tap away under More, and Settings as a gear (Hick's law:
 // nine equal tabs made every visit a choice, and on phones most of them were off screen).
 const MAIN_TABS = [['videos', 'Videos', ''], ['notes', 'Notes', '/notes'], ['requests', 'Assignments', '/requests'], ['people', 'People', '/people'], ['overview', 'Overview', '/overview']];
+const PHONE_MORE = ['people', 'overview'];
 const MORE_TABS = [['calendar', 'Calendar', '/calendar'], ['recaps', 'Recaps', '/recaps'], ['pages', 'Pages', '/pages']];
 function projectTabs(base, current) {
-  const link = ([key, label, path]) => `<a href="${base}${path}" data-link ${key === current ? 'aria-current="page"' : ''}>${esc(label)}</a>`;
+  // On phones People and Overview also go under More, so the whole row (More and Settings included) fits on
+  // a 390px screen without scrolling; whichever tab is open stays in the row.
+  const link = ([key, label, path], cls = '') => `<a href="${base}${path}" data-link ${cls ? `class="${cls}"` : ''} ${key === current ? 'aria-current="page"' : ''}>${esc(label)}</a>`;
   const inMore = MORE_TABS.find(([key]) => key === current);
-  return `<nav class="tabs project-tabs" aria-label="Views">${MAIN_TABS.map(link).join('')}${inMore ? link(inMore) : ''}
-    <details class="tabs-more"><summary>More${ic('down', 'after')}</summary><div class="tabs-more-menu" role="menu">${MORE_TABS.filter(([key]) => key !== current).map(([key, label, path]) => `<a role="menuitem" href="${base}${path}" data-link>${esc(label)}</a>`).join('')}</div></details>
+  const item = ([key, label, path], cls = '') => `<a role="menuitem" href="${base}${path}" data-link ${cls ? `class="${cls}"` : ''}>${esc(label)}</a>`;
+  const phoneMore = MAIN_TABS.filter(([key]) => PHONE_MORE.includes(key) && key !== current);
+  return `<nav class="tabs project-tabs" aria-label="Views">${MAIN_TABS.map((t) => link(t, PHONE_MORE.includes(t[0]) && t[0] !== current ? 'tab-wide' : '')).join('')}${inMore ? link(inMore) : ''}
+    <details class="tabs-more"><summary>More${ic('down', 'after')}</summary><div class="tabs-more-menu" role="menu">${phoneMore.map((t) => item(t, 'tab-narrow')).join('')}${MORE_TABS.filter(([key]) => key !== current).map((t) => item(t)).join('')}</div></details>
     <a class="tabs-gear" href="${base}/settings" data-link aria-label="Settings" title="Settings" ${current === 'settings' ? 'aria-current="page"' : ''}>${ic('settings', 'solo')}<span class="wide-only"> Settings</span></a></nav>`;
 }
 if (typeof document !== 'undefined') {
@@ -360,7 +365,7 @@ export async function renderProjectSettings(projectId) {
       </section>
       <section class="panel">
         <div class="panel-head"><div><h2>Invite links</h2><p class="muted">Anyone with an active link can join. Links expire after 30 days.</p></div><button class="btn small" data-new-link>New link</button></div>
-        ${invites?.length ? `<div class="list flush">${invites.map((i) => `<div class="row"><span class="row-main"><span class="row-title mono">…/join/${esc(i.code.slice(0, 6))}…</span><span class="row-meta">Created by ${esc(names[i.created_by] || 'someone')} · expires ${new Date(i.expires_at).toLocaleDateString('en-US')}</span></span><span class="row-side"><button class="btn ghost small" data-copy-link="${esc(i.code)}">Copy</button>${canRevoke(i) ? `<button class="btn ghost small danger" data-revoke="${esc(i.code)}">Turn off</button>` : ''}</span></div>`).join('')}</div>`
+        ${invites?.length ? `<div class="list flush">${invites.map((i) => `<div class="row"><span class="row-main"><span class="row-title mono">…/join/${esc(i.code.slice(0, 6))}…</span><span class="row-meta">Created by ${esc(names[i.created_by] || 'someone')} · expires ${esc(inviteUntil(i.expires_at))}</span></span><span class="row-side"><button class="btn ghost small" data-copy-link="${esc(i.code)}">Copy</button>${canRevoke(i) ? `<button class="btn ghost small danger" data-revoke="${esc(i.code)}">Turn off</button>` : ''}</span></div>`).join('')}</div>`
           : '<p class="panel-empty">No active links.</p>'}
       </section>
       ${(p.isOwner || linksTeam) && !p.project.is_sample && schema.shareLinks ? `<section class="panel">
@@ -630,16 +635,29 @@ async function resubmit(projectId, video, request) {
   }
 }
 
-// Reuse a live invite link if there is one, so everyone shares the same link.
-export async function inviteLink(projectId) {
-  let { data: invite } = await sb.from('project_invites').select('code, expires_at').eq('project_id', projectId).eq('revoked', false)
+// The live invite link, if there is one. Looking never makes one: a link exists only once someone copies,
+// shares or shows it (or presses New link in Settings).
+async function liveInvite(projectId) {
+  const { data } = await sb.from('project_invites').select('code, expires_at').eq('project_id', projectId).eq('revoked', false)
     .gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  return data || null;
+}
+const joinLink = (invite) => ({ link: `${location.origin}/app/join/${invite.code}`, expires_at: invite.expires_at });
+// When an invite date is shown: "February 1", with the year only when it isn't this year.
+export const inviteUntil = (at) => {
+  const d = new Date(at);
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+};
+
+// Reuse a live invite link if there is one, so everyone shares the same link; make one only when it's needed.
+export async function inviteLink(projectId) {
+  let invite = await liveInvite(projectId);
   if (!invite) {
     const { data, error } = await sb.from('project_invites').insert({ project_id: projectId }).select('code, expires_at').single();
     if (error) throw error;
     invite = data;
   }
-  return { link: `${location.origin}/app/join/${invite.code}`, expires_at: invite.expires_at };
+  return joinLink(invite);
 }
 
 // One tap from wherever the need comes up (an @mention, a lone video, a request): the link is copied, nothing else opens.
@@ -672,10 +690,12 @@ async function inviteAfterFirstVideo(projectId) {
 // with, added straight in) or email addresses (dancerly emails them the link in your name). Below it, the invites
 // you sent and whether each person joined, then the link itself for group chats and the QR code for the studio.
 export async function showInvite(projectId, title, { heading = null, body = null, from = 'invite_dialog', later = 'Done' } = {}) {
-  let invite;
-  try { invite = await inviteLink(projectId); } catch (error) { return toast(friendlyError(error), 'error'); }
-  const { link } = invite;
-  const until = new Date(invite.expires_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  // Opening the box doesn't make a link: Copy, Share and QR code make it the first time they're used.
+  let invite = null;
+  try { const live = await liveInvite(projectId); if (live) invite = joinLink(live); } catch { /* shown as not made yet */ }
+  const linkNote = (inv) => inv
+    ? `Anyone with the link can join with just their name and email. Works until ${esc(inviteUntil(inv.expires_at))}.`
+    : 'Anyone with the link can join with just their name and email. The link is made when you copy or share it.';
   // Inviting to a different project is a switch in the title, as in Notion's Share box: no step before the box.
   const others = (ctx.state.projects || []).filter((p) => !p.is_sample && p.id !== projectId);
   const el = document.createElement('dialog');
@@ -695,9 +715,9 @@ export async function showInvite(projectId, title, { heading = null, body = null
     <div class="invite-sent" data-sent hidden><p class="invite-label">Invites you sent</p><div class="known-list" data-sent-list></div></div>
     <div class="invite-link-block">
       <p class="invite-label">Or share a link</p>
-      <div class="copy-row"><input readonly value="${esc(link)}" aria-label="Invite link" data-link-input /><button class="btn" data-copy>Copy</button></div>
+      <div class="copy-row"><input readonly value="${esc(invite?.link || '')}" placeholder="${esc(location.host)}/app/join/…" aria-label="Invite link" data-link-input /><button class="btn" data-copy>Copy</button></div>
       <div class="invite-more">${navigator.share ? `<button class="btn small" data-share>${ic('upload')}Share…</button>` : ''}<button class="btn small" data-qr-open>${ic('qr')}QR code</button></div>
-      <p class="fine left">${`Anyone with the link can join with just their name and email. Works until ${esc(until)}.`}</p>
+      <p class="fine left" data-link-note>${linkNote(invite)}</p>
     </div>
     <div class="dialog-actions"><button class="btn ghost" data-close>${esc(later)}</button></div></div>`;
   document.body.append(el);
@@ -707,17 +727,27 @@ export async function showInvite(projectId, title, { heading = null, body = null
   const field = el.querySelector('[data-invite-input]');
   if (matchMedia('(pointer: coarse)').matches) document.activeElement?.blur(); else field.focus();
   const added = wireInviteBox(el, projectId, title);
+  const ensure = async () => {
+    if (invite) return invite;
+    try { invite = await inviteLink(projectId); } catch (error) { toast(friendlyError(error), 'error'); return null; }
+    el.querySelector('[data-link-input]').value = invite.link;
+    el.querySelector('[data-link-note]').innerHTML = linkNote(invite);
+    return invite;
+  };
   el.querySelector('[data-copy]').addEventListener('click', async () => {
+    const made = await ensure(); if (!made) return;
     track('invite_link_shared', { via: 'copy', from });
-    try { await navigator.clipboard.writeText(link); toast('Invite link copied. Send it to anyone you want feedback from.'); } catch { el.querySelector('[data-link-input]').select(); toast('Press Ctrl+C to copy the link.'); }
+    try { await navigator.clipboard.writeText(made.link); toast('Invite link copied. Send it to anyone you want feedback from.'); } catch { el.querySelector('[data-link-input]').select(); toast('Press Ctrl+C to copy the link.'); }
   });
-  el.querySelector('[data-share]')?.addEventListener('click', () => {
+  el.querySelector('[data-share]')?.addEventListener('click', async () => {
+    const made = await ensure(); if (!made) return;
     track('invite_link_shared', { via: 'share', from });
-    navigator.share({ title: 'dancerly', text: `Join ${title} on dancerly`, url: link }).catch(() => {});
+    navigator.share({ title: 'dancerly', text: `Join ${title} on dancerly`, url: made.link }).catch(() => {});
   });
-  el.querySelector('[data-qr-open]').addEventListener('click', () => {
+  el.querySelector('[data-qr-open]').addEventListener('click', async () => {
+    const made = await ensure(); if (!made) return;
     track('invite_link_shared', { via: 'qr', from });
-    showInviteQr(link, title, invite.expires_at);
+    showInviteQr(made.link, title, made.expires_at);
   });
   el.querySelector('[data-close]').addEventListener('click', () => el.close());
   el.querySelector('[data-switch-project]')?.addEventListener('click', async (e) => {
@@ -862,7 +892,7 @@ async function makeQr(text) {
 export async function showInviteQr(link, title, expiresAt) {
   let qr;
   try { qr = await makeQr(qrUrl(link)); } catch { return toast('Couldn’t make the QR code. Copy the link instead.', 'error'); }
-  const until = new Date(expiresAt).toLocaleDateString('en-US');
+  const until = inviteUntil(expiresAt);
   const el = document.createElement('dialog');
   el.className = 'qr-full';
   el.innerHTML = `<div class="qr-full-card">

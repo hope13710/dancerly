@@ -30,7 +30,7 @@ export { loadPlan };
 // The Formations row on a project's Videos tab, under the choreo video.
 export function formationsRow(projectId, plan) {
   const first = plan ? sortScenes(plan.scenes)[0] : null;
-  const pic = first ? thumb(plan.spots.map((s) => first.pos[s.id] || { x: 0, y: plan.stage.depth / 2 }), plan.spots.map((s) => s.color), { w: 132, h: 80, r: 5, stage: plan.stage }) : `<i aria-hidden="true">${ic('people', 'solo')}</i>`;
+  const pic = first ? thumb(plan.spots.map((s) => first.pos[s.id] || { x: 0, y: plan.stage.depth / 2 }), plan.spots.map((s) => s.color), { w: 132, h: 80, r: 7, stage: plan.stage, floor: true }) : `<i aria-hidden="true">${ic('people', 'solo')}</i>`;
   const meta = plan ? `${plan.spots.length} ${plan.spots.length === 1 ? 'dancer' : 'dancers'} · ${plan.scenes.length} ${plan.scenes.length === 1 ? 'formation' : 'formations'}` : 'Plan who stands where, count by count';
   return `<div class="video-list formations-list"><div class="video-item"><a class="video-row" href="/app/p/${projectId}/formations" data-link>
     <span class="video-thumb fm-row-thumb">${pic}</span>

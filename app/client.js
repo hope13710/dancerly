@@ -449,6 +449,8 @@ export async function withUploadBar(label, task) {
     return draw(shown, PHASE[name] || name);
   };
   draw(0, PHASE.check);
+  // Out of the page (hidden, inert) whenever nothing is uploading, so its words never show or get read out.
+  bar.hidden = false; bar.inert = false; void bar.offsetWidth;
   bar.classList.add('show');
   document.body.classList.add('is-uploading');
   document.body.style.setProperty('--upload-h', `${bar.offsetHeight}px`);
@@ -466,7 +468,7 @@ export async function withUploadBar(label, task) {
       bar.classList.remove('show');
       document.body.classList.remove('is-uploading');
       bar.setAttribute('aria-hidden', 'true');
-      setTimeout(() => { if (!uploading) fill.style.transform = 'scaleX(0)'; }, 300);
+      setTimeout(() => { if (!uploading) { fill.style.transform = 'scaleX(0)'; bar.hidden = true; bar.inert = true; } }, 300);
     }
   }
 }

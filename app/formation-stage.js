@@ -222,12 +222,26 @@ export function createStage(container, { mini = false, editable = false, labels 
 }
 
 // A formation as a tiny picture (timeline cards, shape buttons): colored dots only, as the audience sees it.
-export function thumb(points, colors, { w = 56, h = 28, r = 2.4, stage = null } = {}) {
+export function thumb(points, colors, { w = 56, h = 28, r = 2.4, stage = null, floor = false } = {}) {
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
   const minX = stage ? -stage.half : Math.min(...xs, -1), maxX = stage ? stage.half : Math.max(...xs, 1);
   const minY = stage ? 0 : Math.min(...ys, 1), maxY = stage ? stage.depth : Math.max(...ys, 3);
   const k = Math.min((w - r * 4) / Math.max(1, maxX - minX), (h - r * 4) / Math.max(1, maxY - minY));
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  const dots = points.map((p, i) => `<circle cx="${(w / 2 + (p.x - cx) * k).toFixed(1)}" cy="${(h / 2 - (p.y - cy) * k).toFixed(1)}" r="${r}" fill="${colors[i % colors.length]}"/>`).join('');
-  return `<svg class="fm-thumb" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${dots}</svg>`;
+  // On the stage picture a dot is at most ~0.4 of a step across, so dancers a step apart never run together.
+  const rd = floor ? Math.min(r, k * 0.36) : r;
+  const dots = points.map((p, i) => `<circle cx="${(w / 2 + (p.x - cx) * k).toFixed(1)}" cy="${(h / 2 - (p.y - cy) * k).toFixed(1)}" r="${rd.toFixed(1)}" fill="${colors[i % colors.length]}"/>`).join('');
+  // floor: the stage itself under the dots, as on the Formations page (a faint grid, the center line, the audience edge).
+  let under = '';
+  if (floor && stage) {
+    const X = (x) => (w / 2 + (x - cx) * k).toFixed(1), Y = (y) => (h / 2 - (y - cy) * k).toFixed(1);
+    const lines = [];
+    for (let x = -stage.half + 1; x < stage.half; x += 1) if (x) lines.push(`<line x1="${X(x)}" y1="${Y(stage.depth)}" x2="${X(x)}" y2="${Y(0)}"/>`);
+    for (let y = 1; y < stage.depth; y += 1) lines.push(`<line x1="${X(-stage.half)}" y1="${Y(y)}" x2="${X(stage.half)}" y2="${Y(y)}"/>`);
+    under = `<rect x="${X(-stage.half)}" y="${Y(stage.depth)}" width="${(2 * stage.half * k).toFixed(1)}" height="${(stage.depth * k).toFixed(1)}" rx="${r}" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.14)"/>`
+      + `<g stroke="rgba(255,255,255,0.07)" stroke-width="0.8">${lines.join('')}</g>`
+      + `<line x1="${X(0)}" y1="${Y(stage.depth)}" x2="${X(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="2 2"/>`
+      + `<line x1="${X(-stage.half)}" y1="${(+Y(0) + r * 0.9).toFixed(1)}" x2="${X(stage.half)}" y2="${(+Y(0) + r * 0.9).toFixed(1)}" stroke="rgba(255,255,255,0.35)" stroke-width="1.6" stroke-linecap="round"/>`;
+  }
+  return `<svg class="fm-thumb" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${under}${dots}</svg>`;
 }
