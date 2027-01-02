@@ -59,6 +59,12 @@ document.addEventListener('keydown', (e) => { if (menuOpen() && SCROLL_KEYS.has(
 
 window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
 
+// The header's Start free stays out of the way while the hero's own button is on screen, and fades in once you've
+// scrolled past it. Signed in, it's Open dancerly (the hero says Start free), so it shows from the start.
+const heroCta = $('[data-hero-cta]');
+if (signedIn() || !heroCta || !('IntersectionObserver' in window)) nav.classList.add('cta-on');
+else new IntersectionObserver(([e]) => nav.classList.toggle('cta-on', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(heroCta);
+
 // Product modules play their little animation once, when they're mostly on screen.
 const played = new IntersectionObserver((entries) => {
   for (const entry of entries) {
