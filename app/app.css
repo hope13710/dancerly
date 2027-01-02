@@ -11255,11 +11255,11 @@ main h2 { letter-spacing: var(--tracking-title); }
   position: relative;
   border-radius: var(--radius-lg);
   background: var(--color-stage-surface);
-  padding: var(--space-4) var(--space-4) 0;
+  padding: var(--space-16) var(--space-4) 0; /* room above the "You're number …" line */
 }
 .fm-hint {
   min-height: 1.5em;
-  margin: 0 var(--space-8);
+  margin: 0 var(--space-8) var(--space-12);
   text-align: center;
   color: var(--color-text-muted);
   font-size: var(--font-size-12);
