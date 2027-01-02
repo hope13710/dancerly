@@ -2,6 +2,7 @@ import { cols, detectSchema, schema } from './client.js';
 import { sb, $, $$, esc, initials, toast, friendlyError, dialog, actionSheet, GOOGLE_ENABLED, GOOGLE_G, avatar, projectMark, rememberPhotos, Unavailable, isMissingRow } from './client.js';
 import { mountReview } from './review.js';
 import { ctx } from './ctx.js';
+import { keepBrandName } from './brand-name.js';
 import { renderWelcome, markSeen, sampleOnReturn, markSampleSeen } from './onboarding.js';
 import { openHelp } from './help.js';
 import { rememberSource, signupSource } from './source.js';
@@ -957,6 +958,7 @@ Object.assign(ctx, { state, view, navigate, setCrumbs, refreshNav, refreshUnread
 
 rememberSource(); // credit a later signup to the link that brought them here
 startMonitoring();
+keepBrandName(); // so a browser translator doesn't turn the name into "dance-like"
 
 let booted = false;
 sb.auth.onAuthStateChange((event, session) => {

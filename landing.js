@@ -1,6 +1,8 @@
 // Landing page: nav, signed-in state, and the small product animations.
 import { rememberSource } from '/app/source.js';
+import { keepBrandName } from '/app/brand-name.js';
 rememberSource(); // ?ref=ig_dm etc., so a signup days later is still credited
+keepBrandName(); // so a browser translator doesn't turn the name into "dance-like"
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,10 +38,18 @@ const toggle = $('[data-menu-toggle]');
 function setMenu(open) {
   menu.classList.toggle('open', open);
   nav.classList.toggle('menu-open', open);
+  document.documentElement.classList.toggle('menu-lock', open); // the page behind doesn't scroll
   toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
 }
-toggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+const menuOpen = () => menu.classList.contains('open');
+toggle.addEventListener('click', () => setMenu(!menuOpen()));
 $$('a', menu).forEach((a) => a.addEventListener('click', () => setMenu(false)));
+// Closes the usual ways: Esc, a tap on the dimmed page below, or the screen growing past phone size.
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen()) { setMenu(false); toggle.focus(); } });
+// The dim layer belongs to the menu (so the tap doesn't also hit a link underneath): a tap below the menu's panel closes it.
+menu.addEventListener('click', (e) => { if (e.target === menu && e.clientY > menu.getBoundingClientRect().bottom) setMenu(false); });
+matchMedia('(max-width: 680px)').addEventListener('change', (e) => { if (!e.matches) setMenu(false); });
 
 window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
 
