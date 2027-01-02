@@ -553,7 +553,6 @@ details p { padding: 0 0 18px; color: var(--ink-2); }
   .menu.open { opacity: 1; transform: none; pointer-events: auto; }
   /* The page below the open menu dims; a tap there closes it (landing.js). */
   .menu::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 100vh; background: rgba(15, 17, 21, 0.4); }
-  .menu-lock, .menu-lock body { overflow: hidden; }
   /* One Start free at a time: with the menu open, the menu's own Log in and Start free take over. */
   .nav-actions .btn-sm { transition: opacity 0.15s ease, visibility 0.15s; }
   .nav.menu-open .nav-actions .btn-sm { opacity: 0; visibility: hidden; }

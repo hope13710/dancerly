@@ -38,7 +38,6 @@ const toggle = $('[data-menu-toggle]');
 function setMenu(open) {
   menu.classList.toggle('open', open);
   nav.classList.toggle('menu-open', open);
-  document.documentElement.classList.toggle('menu-lock', open); // the page behind doesn't scroll
   toggle.setAttribute('aria-expanded', String(open));
   toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
 }
