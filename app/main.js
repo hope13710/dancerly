@@ -240,9 +240,23 @@ async function route({ restoreScroll = false } = {}) {
     view.querySelector('[data-retry]')?.addEventListener('click', () => route());
   } finally {
     clearTimeout(timer);
-    if (ticket === routeTicket) { view.removeAttribute('aria-busy'); tabsOverflow(); }
+    if (ticket === routeTicket) { view.removeAttribute('aria-busy'); tabsOverflow(); pinPlayers(); }
   }
 }
+
+// On a phone held upright the player stays pinned while the notes scroll, but only while it leaves room for
+// them: with the formations stage open it can be most of the screen, and then the page scrolls as usual.
+const pinWatch = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => entries.forEach((e) => fitPin(e.target))) : null;
+function fitPin(col) {
+  const sampleH = document.querySelector('.sample-bar:not([hidden])')?.offsetHeight || 0;
+  document.documentElement.style.setProperty('--sample-h', `${sampleH}px`); // the player pins under the sample bar, not behind it
+  const room = innerHeight - (document.querySelector('.topbar')?.offsetHeight || 60) - sampleH;
+  col.classList.toggle('no-pin', col.offsetHeight > room * 0.62);
+}
+function pinPlayers() {
+  for (const col of view.querySelectorAll('.player-col')) { fitPin(col); pinWatch?.observe(col); }
+}
+addEventListener('resize', () => view.querySelectorAll('.player-col').forEach(fitPin), { passive: true });
 
 // A row of tabs wider than the phone: the current tab is scrolled into view, and a fade at the edge says there's more.
 function tabsOverflow() {
@@ -360,10 +374,10 @@ function paintSampleBar(sample) {
   const hasOwn = state.projects.some((p) => !p.is_sample);
   // The next real step: make a project, then put a video in it, then just get back to it.
   const graduated = Boolean(state.profile?.onboarding?.seen?.sample_graduated);
-  const [cta, next] = !hasOwn ? ['Start my own project', 'project'] : graduated ? ['Go to my projects', 'projects'] : ['Upload a video of my own', 'upload'];
+  const [cta, next, short] = !hasOwn ? ['Start my own project', 'project', 'Start my own'] : graduated ? ['Go to my projects', 'projects', 'My projects'] : ['Upload a video of my own', 'upload', 'Upload mine'];
   bar.innerHTML = `<span class="sample-dot" aria-hidden="true">${ic('sample', 'solo')}</span>
-    <p><b>You’re in the sample project.</b> <span>Only you can see it. Try anything: nothing here reaches anyone, and it goes back to how it started when you come back later.</span></p>
-    <span class="sample-actions"><button class="btn small primary" data-sample-own="${next}">${cta}</button><button class="btn small ghost" data-reset-sample title="Put the sample back to how it started">Reset</button><a class="btn small ghost" href="/app" data-link>Exit sample</a></span>`;
+    <p><b><i class="sb-long">You’re in the sample project.</i><i class="sb-short">Sample</i></b> <span>Only you can see it. Try anything: nothing here reaches anyone, and it goes back to how it started when you come back later.</span></p>
+    <span class="sample-actions"><button class="btn small primary" data-sample-own="${next}"><i class="sb-long">${cta}</i><i class="sb-short">${short}</i></button><button class="btn small ghost" data-reset-sample title="Put the sample back to how it started">Reset</button><a class="btn small ghost" href="/app" data-link aria-label="Exit sample"><i class="sb-long">Exit sample</i><i class="sb-short">Exit</i></a></span>`;
 }
 
 // Unread count for the Inbox badge (sidebar) and the bell (phones). Kept live by a realtime channel.
