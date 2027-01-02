@@ -11821,11 +11821,21 @@ main h2 { letter-spacing: var(--tracking-title); }
     box-shadow: none; cursor: auto;
   }
   .player-col:not(.is-full) .player-pair.with-pip > .fm-pane .fm-mini-head { display: flex; min-height: var(--touch-min); cursor: pointer; }
-  .player-col:not(.is-full) .player-pair.with-pip > .fm-pane .fm-mini-stage .fm-stage { height: auto; max-height: 158px; }
+  .player-col:not(.is-full) .player-pair.with-pip > .fm-pane .fm-mini-stage .fm-stage { height: auto; max-height: min(158px, calc(56.25vw - 60px)); } /* the card (60px of title and padding + this) stays no taller than a 16:9 video across the width */
   .player-col:not(.is-full) .player-pair.with-pip > .fm-pane.folded { padding-bottom: var(--space-4); }
   .player-col:not(.is-full) .player-pair.with-pip > .fm-pane.folded .fm-mini-stage { display: none; }
   .player-col:not(.is-full) .player-pair.with-pip .player-badge { left: auto; right: 12px; }
   .player-col:not(.is-full) .fm-mini-fold { display: grid; place-items: center; width: var(--touch-min); height: var(--touch-min); margin-right: calc(-1 * var(--space-8)); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); }
   .player-col:not(.is-full) .fm-mini-open { width: var(--touch-min); height: var(--touch-min); }
   .fm-pane.folded .fm-mini-fold .ic { transform: rotate(180deg); }
+}
+
+/* Formations on a short phone (SE class) with the video on: a shorter video and stage and tighter gaps, so once the
+   header scrolls away the video, stage, controls and timeline share one screen. */
+@media (max-width: 720px) and (max-height: 700px) {
+  .fm-view.has-video .fm-video { max-height: 140px; }
+  .fm-view.has-video .fm-stage-box { padding-top: var(--space-4); }
+  .fm-view.has-video .fm-hint { margin-bottom: var(--space-4); }
+  .fm-view.has-video .fm-stage { max-height: 134px; }
+  .fm-view.has-video ~ .fm-controls { row-gap: var(--space-4); padding-block: 0; }
 }
