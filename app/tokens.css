@@ -61,9 +61,11 @@
   --color-green-50: #e4f7ee;
   --color-green-400: #4fd59c;
   --color-green-600: #16845b;
+  --color-green-700: #137a54;
   --color-amber-50: #fff7e6;
   --color-amber-300: #feaf75;
   --color-amber-600: #b66c21;
+  --color-amber-700: #9a5a17;
   --color-orange-25: #fff4f0;
   --color-orange-50: #ffede5;
   --color-red-600: #c2410c;
@@ -87,8 +89,34 @@
   --color-danger-fg: var(--color-red-600);
   --color-danger-bg: var(--color-orange-25);
   --color-warning-border: #f5d9a6;
-  --color-warning-text: #6b4a12;
+  --color-warning-text: var(--color-amber-700);
   --color-danger-strong: #7c2d12;
+  /* Text on a status background: fg is for dots and icons, text for words (4.5:1 on its bg). */
+  --color-success-text: var(--color-green-700);
+  --color-danger-text: var(--color-red-600);
+  --color-info-fg: var(--color-violet-500);
+  --color-info-bg: var(--color-violet-50);
+  --color-info-text: var(--color-violet-600);
+  /* Text, three tones: text · secondary (meta, supporting) · muted (hints, times), then placeholder and disabled. */
+  --color-text-secondary: var(--color-neutral-600);
+  --color-text-placeholder: var(--color-neutral-500);
+  --color-text-disabled: var(--color-neutral-300);
+  /* Surfaces beyond bg and surface. */
+  --color-surface-raised: var(--color-neutral-0);
+  --color-scrim: color-mix(in srgb, var(--color-neutral-950) 40%, transparent);
+  --color-border-strong: var(--color-neutral-200);
+  /* The track under a segmented control or a slider. */
+  --color-track: var(--color-neutral-75);
+  /* Form fields: a quiet fill and a firmer line, so a field reads as a field (with its label above). */
+  --color-field-bg: var(--color-neutral-25);
+  --color-field-border: var(--color-neutral-100);
+  /* Selected (a row, a chip that's on) and the accent's states. */
+  --color-selected: var(--color-violet-50);
+  --color-accent-hover: var(--color-violet-600);
+  --color-accent-pressed: var(--color-violet-800);
+  --color-accent-text: var(--color-violet-600);
+  --color-link: var(--color-violet-500);
+  --color-focus: var(--color-violet-500);
   /* A note's state, wherever it shows (review, Feedback, Inbox, pages). */
   --color-note-open: var(--color-accent);
   --color-note-working: var(--color-amber-600);
@@ -104,11 +132,13 @@
   --color-cat-performance: #e8b007;
   --color-cat-other: #8e96a3;
   /* Keyboard focus, the same ring on every control (shown with :focus-visible). */
-  --focus-ring: 0 0 0 3px rgba(91, 92, 226, 0.35);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-focus) 35%, transparent);
   /* The dark stage around video. */
   --color-stage-bg: var(--color-neutral-900);
   --color-stage-surface: var(--color-neutral-850);
   --color-stage-raised: var(--color-neutral-800);
+  /* A raised surface on the stage: shadows don't show on dark, a faint top edge does. */
+  --edge-stage: inset 0 1px 0 color-mix(in srgb, var(--color-neutral-0) 6%, transparent);
 
   /* ---------- 3. Scales ---------- */
   /* Type: 11 caption · 12 meta · 13 small · 14 body (UI) · 16 lead, inputs, and reading on phones · 20/24/32 titles. */
@@ -134,7 +164,11 @@
   --icon-lg: 20px;
   --icon-stroke: 1.8;
   --line-height-tight: 1.25;
+  --line-height-snug: 1.4;
   --line-height-body: 1.5;
+  /* Roles (size / weight / line height): display 32/700/tight (phones 24) · title-1 24/700 · title-2 20/700 ·
+     title-3 16/700/snug · body 14/400/body (reading on phones 16) · small 13 · meta 12/500/snug · caption 11/600 (the
+     smallest text anywhere) · stage numerals 16+/700, tabular (times and counts over video). */
   /* Spacing scale: 4px steps (6 only for tight spots, like an icon next to its text). Nothing in between;
      1px is for borders. */
   --space-2: 2px;
@@ -176,14 +210,23 @@
   --control-lg: 44px;
   /* Rows in menus and lists you pick from (GitHub, Linear and Notion keep these at 32–36). */
   --control-item: 36px;
+  /* The one big round button: play and pause over video, in the thumb's reach. */
+  --control-xl: 56px;
+  /* The least a finger gets on a touch screen, whatever the control looks like. */
+  --touch-min: 44px;
   /* Elevation: cards · menus and popovers · dialogs and sheets. */
   --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08);
   --shadow-2: 0 12px 32px rgba(20, 23, 29, 0.16);
   --shadow-3: 0 30px 70px rgba(0, 0, 0, 0.25);
+  /* Large quiet surfaces that sit on the page: the sign-in card, the stage. */
+  --shadow-soft: 0 16px 40px rgba(26, 32, 44, 0.08);
   /* Motion: hover and press · things appearing. One curve. */
   --duration-fast: 120ms;
   --duration-base: 200ms;
+  --duration-slow: 320ms;      /* sheets and panels opening */
+  --duration-spin: 800ms;      /* one turn of a loading spinner */
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1); /* leaving: quicker to go than to come */
   /* Layers, bottom to top. */
   --z-sticky: 5;
   --z-bar: 60;
@@ -192,6 +235,43 @@
   --z-toast: 120;
   --z-lightbox: 200;
   /* Breakpoints (for reference: CSS can't use variables in media queries): phone ≤ 600px, tablet ≤ 900px. */
+}
+
+/* ---------- The stage: the dark surface around video ----------
+   Review, Practice, Formations, a shared link's player, sketches. The same roles, dark values: a component that
+   uses the semantic tokens looks right on both surfaces without a dark copy of itself. The accent stays violet-500
+   for fills (white text on it), and goes lighter for text, links and focus so they read on dark. */
+.review-layout, .guest-player, .guest-controls, .pv-player, .sk-review, .seg.dark, [data-surface="stage"] {
+  --color-bg: var(--color-neutral-900);
+  --color-surface: var(--color-neutral-850);
+  --color-surface-raised: var(--color-neutral-800);
+  --color-surface-sunken: var(--color-neutral-950);
+  --color-scrim: color-mix(in srgb, var(--color-black) 60%, transparent);
+  --color-text: var(--color-neutral-0);
+  --color-text-secondary: var(--color-slate-100);
+  --color-text-muted: var(--color-slate-300);
+  --color-text-placeholder: var(--color-slate-300);
+  --color-text-disabled: var(--color-slate-600);
+  --color-border: color-mix(in srgb, var(--color-neutral-0) 10%, transparent);
+  --color-border-strong: color-mix(in srgb, var(--color-neutral-0) 18%, transparent);
+  --color-field-bg: var(--color-neutral-900);
+  --color-track: var(--color-neutral-900);
+  --color-field-border: color-mix(in srgb, var(--color-neutral-0) 14%, transparent);
+  --color-hover: color-mix(in srgb, var(--color-neutral-0) 6%, transparent);
+  --color-press: color-mix(in srgb, var(--color-neutral-0) 10%, transparent);
+  --color-selected: color-mix(in srgb, var(--color-violet-400) 18%, transparent);
+  --color-accent-soft: color-mix(in srgb, var(--color-violet-400) 18%, transparent);
+  --color-accent-text: var(--color-violet-200);
+  --color-link: var(--color-violet-300);
+  --color-focus: var(--color-violet-300);
+  --color-success-fg: var(--color-green-400);
+  --color-success-bg: color-mix(in srgb, var(--color-green-400) 16%, transparent);
+  --color-success-text: var(--color-green-400);
+  --color-warning-fg: var(--color-amber-300);
+  --color-warning-bg: color-mix(in srgb, var(--color-amber-300) 16%, transparent);
+  --color-warning-text: var(--color-amber-300);
+  --color-info-text: var(--color-violet-200);
+  --color-info-bg: color-mix(in srgb, var(--color-violet-400) 18%, transparent);
 }
 
 /* Phones: a little tighter, as iOS and Material do (16px page margins). */

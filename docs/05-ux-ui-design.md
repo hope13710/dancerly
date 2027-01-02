@@ -41,30 +41,33 @@
 
 ### 3-1. 색상
 
-**기본**
+**역할 토큰** (`app/tokens.css`). 화면 코드는 팔레트 값(`--color-violet-500` 등)이 아니라 역할 이름을 쓴다. 옛 별칭(`--muted`, `--line`, `--accent` …)은 없앴다. 실제 값과 견본은 `/app/_ui`에서 본다.
 
-| 토큰 | 값 | 용도 |
-|---|---|---|
-| `--bg` | `#F7F8FA` | 앱·페이지 배경 |
-| `--surface` | `#FFFFFF` | 카드, 패널 |
-| `--ink` | `#17191C` | 본문 텍스트 |
-| `--muted` | `#6B7280` | 보조 텍스트 (대비 4.8:1) |
-| `--soft` | `#A5ABB5` | 비활성, 플레이스홀더 (텍스트 본문에는 사용 금지) |
-| `--line` | `#E5E7EB` | 구분선, 테두리 |
-| `--accent` | `#5B5CE2` | 브랜드, 주요 링크, 선택 상태 |
-| `--accent-dark` | `#4546B8` | 눌림 |
-| `--accent-soft` | `#EDEDFF` | 선택 배경, 배지 |
-| `--dark` | `#14171D` | 주 버튼, 영상 플레이어 영역 |
-| `--dark-soft` | `#1D222B` | 플레이어 패널 |
+| 역할 | 라이트 화면 | stage (어두운 영상 화면) | 용도 |
+|---|---|---|---|
+| `--color-bg` / `--color-surface` / `--color-surface-raised` | `#F7F8FA` / 흰색 / 흰색 | 어두운 배경 / 패널 / 한 단계 밝은 패널 | 페이지, 카드, 버튼 면 |
+| `--color-text` | `#17191C` | 흰색 | 본문 |
+| `--color-text-secondary` | neutral-600 | slate-100 | 컨트롤 글자 |
+| `--color-text-muted` | `#6B7280` (4.8:1) | slate-300 (6.2:1) | 보조 글자 |
+| `--color-text-placeholder` · `--color-text-disabled` | | | 본문에 쓰지 않음 |
+| `--color-border` · `--color-border-strong` | `#E5E7EB` · neutral-200 | 흰색 10% · 18% | 구분선, 입력·버튼 테두리 |
+| `--color-hover` · `--color-press` · `--color-selected` | | 흰색 6% · 10% · 보라 18% | 상태 면 |
+| `--color-accent` · `-hover` · `-pressed` | `#5B5CE2` | | 주 버튼, 선택 |
+| `--color-accent-text` · `--color-link` | violet-600 (6.4:1) | violet-200 · violet-300 | 연보라 면 위 글자, 링크 |
+| `--color-field-bg` · `--color-field-border` | neutral-25 · 기본 테두리 | 어두운 면 | 입력칸 (포커스 시 흰 면 + 보라 링) |
+| `--color-track` | neutral-75 | neutral-900 | 세그먼트 컨트롤 바탕 |
+| `--color-focus` | 보라 | violet-300 | 키보드 포커스 링 |
+
+**stage.** Review, Practice, Formations, 공유 링크 플레이어는 `.review-layout` 등 또는 `data-surface="stage"` 안에 있고, 그 안에서는 같은 역할 이름이 어두운 값을 가진다. 그래서 버튼·세그먼트·입력칸은 한 벌이고 화면별 다크 사본을 만들지 않는다.
 
 **상태**
 
-| 토큰 | 텍스트 | 배경 | 용도 |
+| 토큰 | 글자 (`--color-*-text`) | 배경 | 용도 |
 |---|---|---|---|
-| success | `#16845B` | `#E4F7EE` | Resolved, Fixed, 개선 |
-| warning | `#B66C21` | `#FFF1E3` | Needs review, 반복 교정 |
-| danger | `#C2410C` | `#FFEDE5` | 실패, 삭제 |
-| info / new | `#5B5CE2` | `#EDEDFF` | New activity |
+| success | `#137A54` | `#E4F7EE` | Resolved, Fixed, 개선 |
+| warning | `#9A5A17` | `#FFF1E3` | Needs review, 반복 교정 |
+| danger | `#C2410C` | `#FFEDE5` | 실패, 삭제, 입력 오류 |
+| info / new | violet-600 | `#EDEDFF` | New activity |
 
 **AI 레이블** (리포트·대시보드에서만 사용. 노트 작성기·노트 카드에는 쓰지 않음)
 
@@ -109,7 +112,8 @@
 | 간격 (4px 기준) | 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64 · 96 |
 | 반경 | `sm 6` 칩·입력 · `md 10` 카드·버튼 · `lg 14` 패널 · `xl 20` 모달·AI 카드 · `full` 아바타·필 |
 | 그림자 | `sm 0 1 2 / 6%` 카드 · `md 0 16 40 / 8%` 패널 · `lg 0 24 70 / 12%` 모달·히어로 |
-| 움직임 | `fast 150ms` 호버 · `base 250ms` 열고 닫기 · `slow 400ms` 화면 전환 · easing `cubic-bezier(.65,0,.35,1)` |
+| 움직임 | `--duration-fast 150ms` 호버·눌림 · `--duration-base 250ms` 열고 닫기 · `--duration-slow 320ms` 시트·패널 · `--duration-spin 800ms` 스피너 · `--ease`, 닫힐 때 `--ease-exit` |
+| 컨트롤 높이 | `--control-sm 32` 아이콘 버튼 · `--control-md 40` 버튼 · `--control-lg` 입력칸 · `--control-xl 56` 터치 화면의 재생 버튼 · `--touch-min 44` 터치 최소 |
 | 모션 줄이기 | `prefers-reduced-motion`이면 자동 재생·반짝임·이동 애니메이션 끔 |
 
 ### 3-4. 반응형 기준점
@@ -170,9 +174,9 @@
 
 | 컴포넌트 | 변형 | 상태 | 비고 |
 |---|---|---|---|
-| **Button** | primary(dark) · secondary(outline) · ghost · danger · **ai**(그라데이션) | default · hover(-1px 이동) · pressed · disabled · loading(스피너) | 높이 sm 32 · md 40 · lg 48 |
-| **Icon button** | 기본 · 토글(on) | 툴팁 필수 | 거울모드 ⇋, 루프 ↻ |
-| **Input / Textarea** | 기본 · 검색 · 노트 작성기 | focus 링 accent 2px · error · disabled | 레이블은 입력 위 |
+| **Button** | primary(dark) · secondary(outline) · ghost · danger · **ai**(그라데이션) | default · hover(면만 바뀜, 움직이지 않음) · pressed · focus(링 하나) · disabled(50%) · loading(`aria-busy="true"`: 글자 유지 + 스피너, 다시 누를 수 없음) | 높이 sm 32 · md 40 · lg 48. 면·테두리는 역할 토큰이라 stage에서 자동으로 어두움 |
+| **Icon button** | 기본 · 토글(on) | 툴팁 필수 | 32px, 터치 화면에서 누르는 영역 44px. 거울모드 ⇋, 루프 ↻ |
+| **Input / Textarea** | 기본 · 검색 · 노트 작성기 | focus(흰 면 + 보라 링) · error(`aria-invalid="true"`: 빨간 테두리, 안내 문구가 이유와 고칠 방법) · disabled | 레이블은 입력 위. 폰에서는 16px(확대 방지) |
 | **AI label chip** | 5개 (+ 사용자 정의 P2) | 기본 · 코치가 고친 상태 | ✦ 접두, 호버·길게 누르면 툴팁. 리포트·대시보드 전용 |
 | **Status pill** | Needs review · Re-submitted · Ready to close · Overdue | | 점 + 텍스트 |
 | **Role chip** | Owner(핑크) · Member(연보라) | | 작성자 이름 옆. 역할은 두 개뿐 |
@@ -181,13 +185,13 @@
 | **Note card** | 순간(▸) · 구간(⟷) · 스케치 첨부 · 그룹 공지 | Open · Practicing · Resolved · selected · looping · "from Take 1" | 시간 칩(누르면 이동) + 카운트 + 본문(@멘션 칩) + 작성자 + ↻ Loop 버튼. **레이블 없음** |
 | **Note composer** | ▸ At 00:18 · ⟷ Range(Start/End) | typing · `@` 멘션 목록 · 라이브러리 `/` 팝업 · saving | 입력은 본문 하나. 포커스 시 영상 정지, 올린 뒤 포커스 해제. 하단 안내 "No label needed — AI sorts notes in your reports." |
 | **Mention menu** | 작성기 위 팝업 | 첫 항목 선택됨 · ↑↓ 이동 | 머리글 "People on {project}", 아바타 + 이름 + 역할 |
-| **Player** | 코치(풀 컨트롤) · 댄서(간단) · 비교(2분할) | loading(썸네일+스피너) · processing · error | 영상 영역은 항상 dark |
+| **Player** | 코치(풀 컨트롤) · 댄서(간단) · 비교(2분할) | loading(썸네일+스피너) · processing · error | 영상 영역은 항상 stage. 재생은 흰 원형 버튼 하나(마우스 40px, 터치 56px). 시간 표시는 tabular, 폰 16px. 컨트롤 글자 13px 이상 |
 | **Timeline** | 기본 · 카운트 눈금 | 순간 노트 점 · 구간 노트 막대 · 작성 중 구간 미리보기(보라) · 반복 구간(주황) · 재생 헤드 | 클릭으로 이동, 점·막대 클릭 → 노트 선택 |
 | **Loop chip** | 툴바 | 반복 중일 때만 | "↻ Looping 00:42–00:48 ✕" |
 | **Sketch toolbar** | 펜 · 원 · 화살표 · 지우기 · 되돌리기 · 색 3 | 선택 도구 강조 | 영상 좌상단 플로팅 |
-| **Board card** | 제출 카드 | 상태 컬럼별 | 댄서 아바타 + 테이크 + Open 노트 수 |
+| **Board card** | 제출 카드 | 상태 컬럼별 · hover(보라 테두리, 뜨지 않음) | 댄서 아바타 + 테이크 + Open 노트 수 |
 | **Table** | 기본 · 카운트 시트 | 행 호버 · 선택 | 모바일: 카드로 전환 |
-| **Tabs / Segmented** | 밑줄 탭 · 세그먼트 | | 기간 선택은 세그먼트 |
+| **Tabs / Segmented** | 밑줄 탭 · 세그먼트(`.seg`) | 선택(`aria-selected`)과 켜짐(`aria-pressed`)이 같은 모양 | 기간 선택은 세그먼트. stage에서도 같은 컴포넌트 |
 | **Toast** | info · success · error | 3.5초 자동 닫힘, 되돌리기 버튼 가능 | 우하단 / 모바일 하단 탭 위 |
 | **Modal / Bottom sheet** | 데스크톱 모달 · 모바일 바텀시트 | | 파괴적 행동은 항상 확인 |
 | **Empty state** | 일러스트 없음, 아이콘 + 한 줄 + 버튼 | | "Never a blank page" |
@@ -431,7 +435,9 @@ Focus over time: Timing ▇▇▇▅▃▂  Musicality ▁▁▂▃▅
 
 - 텍스트 대비 4.5:1 이상 (`--soft`는 본문 금지).
 - 색만으로 정보 전달 금지: AI 레이블은 **색 + 글자**, 상태는 **아이콘 + 글자**, 순간·구간 노트는 **▸ · ⟷ 기호 + 시간**.
-- 모든 기능 키보드로 가능, 포커스 링 항상 보임.
+- 모든 기능 키보드로 가능, 포커스 링 항상 보임 (`--focus-ring` 하나).
+- 상태 배경 위 글자는 `--color-*-text`(4.5:1 이상). 글자 최소 11px(아바타 이니셜·아이콘 글리프 제외).
+- 터치 화면에서 작은 버튼도 누르는 영역은 44px 이상.
 - 영상 컨트롤·토글에 `aria-pressed`, 탭에 `role="tab"`, 리포트 생성 결과는 `aria-live="polite"`.
 - 음성 노트 자동 자막, 스케치에는 노트 본문이 대체 텍스트 역할.
 - 모션 줄이기 설정 존중 (자동 재생·반짝임·shimmer 끔).

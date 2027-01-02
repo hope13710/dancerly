@@ -52,6 +52,17 @@ export async function renderStyleguide() {
     ${section('Fields', 'One height, border and focus ring. 16px text, so phones don’t zoom in.', `
       <div class="sg-fields"><label class="field"><span>Project name</span><input value="Spring Showcase" /></label><label class="field"><span>Notes</span><textarea rows="2" placeholder="What should change at this moment?"></textarea></label></div>`)}
 
+    ${section('States', 'The same on every control. Hover only with a mouse; pressed tints, never moves; focus is one ring, from the keyboard only; disabled is half strength; loading keeps the label and adds a spinner.', `
+      <div class="sg-row"><button class="btn primary">Default</button><button class="btn primary" aria-busy="true">Saving</button><button class="btn" disabled>Disabled</button><button class="btn" aria-busy="true">Loading</button></div>
+      <div class="sg-fields"><label class="field"><span>Project name</span><input value="" placeholder="Spring Showcase" /><small>Shown to everyone on the project.</small></label><label class="field"><span>Invite code</span><input value="12" aria-invalid="true" /><small>Codes are 6 letters. Check the link you were sent.</small></label></div>`)}
+
+    ${section('On the stage', 'Review, Practice and Formations sit on a dark surface. The components are the same; the roles change color (data-surface="stage"). Play is the one big round button.', `
+      <div class="sg-stage" data-surface="stage">
+        <div class="sg-row"><div class="controls"><button data-play aria-label="Play">${ic('play', 'solo')}</button><button class="toggle-btn" aria-pressed="true">${ic('mirror')}<span class="ctl-label">Mirror</span></button><button class="toggle-btn" aria-pressed="false">${ic('loop')}<span class="ctl-label">A–B</span></button></div></div>
+        <div class="sg-row"><button class="btn primary small">Match by the music</button><button class="btn small">Find it in Practice</button><div class="seg small dark" role="tablist"><button role="tab" aria-selected="true">Formation</button><button role="tab" aria-selected="false">Music</button></div></div>
+        <div class="sg-row"><span class="pill ok">Fixed</span><span class="pill warn">Working</span><span class="sg-stage-text">Text</span><span class="sg-stage-muted">Muted text</span></div>
+      </div>`)}
+
     ${section('Banners, toasts, menus, dialogs', '', `
       <div class="banner ok">Saved. Everyone on the project sees it.</div>
       <div class="banner warn">Jin changed this page while you were editing.</div>
