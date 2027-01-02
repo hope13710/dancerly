@@ -49,6 +49,12 @@ export async function saveThumb(take, blob) {
 }
 
 // Signed URLs for a batch of thumbnail paths: { path: url }.
+// The still for one take, as a poster so a player shows the picture instead of a black box before it plays.
+export async function posterFor(thumbPath) {
+  if (!thumbPath) return null;
+  try { return (await thumbUrls([thumbPath]))[thumbPath] || null; } catch { return null; }
+}
+
 export async function thumbUrls(paths) {
   const unique = [...new Set(paths.filter(Boolean))];
   const bundled = Object.fromEntries(unique.filter(isPublicMedia).map((p) => [p, publicMediaUrl(p)]));

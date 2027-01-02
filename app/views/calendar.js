@@ -9,7 +9,7 @@ import { kindLabel, kindClass, realProjects, daysUntil, daysLabel } from './shar
 import { ic } from '../icons.js';
 
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const timeOf = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const timeOf = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 async function loadItems(projectIds, from, to) {
   const [{ data: events, error }, { data: requests, error: rErr }] = await Promise.all([
@@ -51,7 +51,7 @@ export async function renderCalendar(projectId = null) {
   const chip = (it, i) => `<button class="cal-item ${kindClass(it.kind)} ${it.closed ? 'closed' : ''}" data-item="${i}" title="${esc(it.title)}">${it.type === 'due' ? 'Due · ' : `${timeOf(it.at)} `}${esc(it.title)}</button>`;
   const head = `${projectId ? projectHead(p, 'calendar', '<button class="btn primary" data-new-event>+ Add event</button>') : `<header class="page-head"><div><h1>Calendar</h1><p class="muted sub">Rehearsals, shows, and assignment due dates across your projects.</p></div><div class="head-actions"><button class="btn primary" data-new-event>+ Add event</button></div></header>`}`;
   const toolbar = `<div class="cal-toolbar">
-    ${mode === 'month' ? `<div class="cal-nav"><a class="btn small ghost icon" href="${link({ m: shift(-1) })}" data-link aria-label="Previous month">‹</a><div class="cal-title-wrap"><h2><button type="button" class="cal-title" data-cal-pick aria-haspopup="dialog" aria-expanded="false" title="Pick a month">${month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}${ic('down', 'after')}</button></h2><div class="cal-picker" data-cal-picker role="dialog" aria-label="Pick a month" hidden></div></div><a class="btn small ghost icon" href="${link({ m: shift(1) })}" data-link aria-label="Next month">›</a><a class="btn small" href="${link({ m: `${now.getFullYear()}-${now.getMonth() + 1}` })}" data-link>Today</a></div>` : '<h2>Next 60 days</h2>'}
+    ${mode === 'month' ? `<div class="cal-nav"><a class="btn small ghost icon" href="${link({ m: shift(-1) })}" data-link aria-label="Previous month">‹</a><div class="cal-title-wrap"><h2><button type="button" class="cal-title" data-cal-pick aria-haspopup="dialog" aria-expanded="false" title="Pick a month">${month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}${ic('down', 'after')}</button></h2><div class="cal-picker" data-cal-picker role="dialog" aria-label="Pick a month" hidden></div></div><a class="btn small ghost icon" href="${link({ m: shift(1) })}" data-link aria-label="Next month">›</a><a class="btn small" href="${link({ m: `${now.getFullYear()}-${now.getMonth() + 1}` })}" data-link>Today</a></div>` : '<h2>Next 60 days</h2>'}
     <div class="cal-right"><div class="seg small" role="group" aria-label="View"><a href="${link({ view: 'month' })}" data-link aria-selected="${mode === 'month'}">Month</a><a href="${link({ view: 'agenda' })}" data-link aria-selected="${mode === 'agenda'}">Agenda</a></div>
       <details class="menu-more cal-sync"><summary class="btn small ghost">Sync${ic('down', 'after')}</summary><div class="tabs-more-menu" role="menu"><button type="button" role="menuitem" data-subscribe>Subscribe in Google, Apple, or Outlook</button><button type="button" role="menuitem" data-ics>Download as .ics file</button></div></details></div>
   </div>
@@ -73,7 +73,7 @@ export async function renderCalendar(projectId = null) {
   } else {
     body = byDay.size ? `<div class="agenda">${[...byDay].map(([k, list]) => {
       const d = new Date(`${k}T00:00`);
-      return `<section class="agenda-day ${k === dayKey(today) ? 'today' : ''}"><h3><b>${d.toLocaleDateString(undefined, { weekday: 'short' })}</b> ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</h3>
+      return `<section class="agenda-day ${k === dayKey(today) ? 'today' : ''}"><h3><b>${d.toLocaleDateString('en-US', { weekday: 'short' })}</b> ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</h3>
         <div class="list">${list.map((it) => `<button class="row agenda-item" data-item="${items.indexOf(it)}">
           <span class="cal-dot ${kindClass(it.kind)}"></span>
           <span class="row-main"><span class="row-title">${it.type === 'due' ? 'Due: ' : ''}${esc(it.title)}</span><span class="row-meta">${it.type === 'due' ? timeOf(it.at) : `${timeOf(it.at)}${it.end ? `–${timeOf(it.end)}` : ''}`}${it.raw.location ? ` · ${esc(it.raw.location)}` : ''}${projectId ? '' : ` · ${esc(it.project)}`}</span></span>
@@ -104,8 +104,8 @@ export async function renderCalendar(projectId = null) {
     const thisYear = now.getFullYear();
     let level = 'months';
     let year = month.getFullYear();
-    const fmtMonth = (i) => new Date(2000, i, 1).toLocaleDateString(undefined, { month: 'short' });
-    const fmtYear = (n) => new Date(n, 0, 1).toLocaleDateString(undefined, { year: 'numeric' });
+    const fmtMonth = (i) => new Date(2000, i, 1).toLocaleDateString('en-US', { month: 'short' });
+    const fmtYear = (n) => new Date(n, 0, 1).toLocaleDateString('en-US', { year: 'numeric' });
     const decade = (n) => Math.floor(n / 10) * 10; // years show a decade, with the year either side of it
     const paint = () => {
       if (level === 'months') {
@@ -153,7 +153,7 @@ export async function showEvent(e, refresh, projectId) {
   const me = ctx.state.session.user.id;
   const project = ctx.state.projects.find((p) => p.id === e.project_id);
   const start = new Date(e.starts_at);
-  const when = `${start.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · ${timeOf(start)}${e.ends_at ? `–${timeOf(new Date(e.ends_at))}` : ''}`;
+  const when = `${start.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · ${timeOf(start)}${e.ends_at ? `–${timeOf(new Date(e.ends_at))}` : ''}`;
   const upcoming = daysUntil(e.starts_at) >= 0;
   const [{ data: proj }, { data: mine }] = await Promise.all([
     schema.goal ? sb.from('projects').select('target_event_id').eq('id', e.project_id).maybeSingle() : { data: null },

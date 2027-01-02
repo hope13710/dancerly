@@ -141,7 +141,7 @@ export function projectHead({ project, members, goal }, tab, actions = '') {
         <a class="members" href="${base}/people" data-link>${members.slice(0, 6).map((m) => `${avatar(m.name, m.user_id)}`).join('')}${members.length > 6 ? `<span class="avatar more">+${members.length - 6}</span>` : ''}<span class="link">${members.length} ${members.length === 1 ? 'member' : 'members'}</span></a>
         ${goalChip}
       </div></div>
-      <div class="head-actions">${project.is_sample ? `${actions.replace(/data-invite\b/g, 'data-sample-invite')}<button class="btn ghost" data-delete-sample>Delete sample</button>` : actions}</div>
+      <div class="head-actions">${project.is_sample ? `${actions.replace(/data-invite\b/g, 'data-sample-invite')}<button type="button" class="btn icon" data-sample-more aria-label="More for the sample" title="More">${ic('more', 'solo')}</button>` : actions}</div>
     </header>
     ${projectTabs(base, tab)}`;
 }
@@ -360,12 +360,12 @@ export async function renderProjectSettings(projectId) {
       </section>
       <section class="panel">
         <div class="panel-head"><div><h2>Invite links</h2><p class="muted">Anyone with an active link can join. Links expire after 30 days.</p></div><button class="btn small" data-new-link>New link</button></div>
-        ${invites?.length ? `<div class="list flush">${invites.map((i) => `<div class="row"><span class="row-main"><span class="row-title mono">…/join/${esc(i.code.slice(0, 6))}…</span><span class="row-meta">Created by ${esc(names[i.created_by] || 'someone')} · expires ${new Date(i.expires_at).toLocaleDateString()}</span></span><span class="row-side"><button class="btn ghost small" data-copy-link="${esc(i.code)}">Copy</button>${canRevoke(i) ? `<button class="btn ghost small danger" data-revoke="${esc(i.code)}">Turn off</button>` : ''}</span></div>`).join('')}</div>`
+        ${invites?.length ? `<div class="list flush">${invites.map((i) => `<div class="row"><span class="row-main"><span class="row-title mono">…/join/${esc(i.code.slice(0, 6))}…</span><span class="row-meta">Created by ${esc(names[i.created_by] || 'someone')} · expires ${new Date(i.expires_at).toLocaleDateString('en-US')}</span></span><span class="row-side"><button class="btn ghost small" data-copy-link="${esc(i.code)}">Copy</button>${canRevoke(i) ? `<button class="btn ghost small danger" data-revoke="${esc(i.code)}">Turn off</button>` : ''}</span></div>`).join('')}</div>`
           : '<p class="panel-empty">No active links.</p>'}
       </section>
       ${(p.isOwner || linksTeam) && !p.project.is_sample && schema.shareLinks ? `<section class="panel">
         <div class="panel-head"><div><h2>Shared links</h2><p class="muted">Anyone with one of these links can watch, no account needed. Turn one off and it stops opening.</p></div></div>
-        ${links.length ? `<div class="list flush">${links.map((l) => `<div class="row"><span class="row-main"><span class="row-title"><span class="share-kind ${l.kind}">${l.kind === 'practice' ? (l.page === 'formations' ? 'Formations' : 'Practice') : 'Take'}</span> <span>${esc(l.kind === 'practice' ? (l.page === 'formations' ? p.project.title : practiceName) : (l.videos?.title || 'Video'))}</span></span><span class="row-meta">${`${l.views} ${l.views === 1 ? 'view' : 'views'} · ${l.expires_at ? `expires ${new Date(l.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'never expires'} · last changed by ${esc(names[l.updated_by || l.created_by] || 'someone')}`}</span></span>
+        ${links.length ? `<div class="list flush">${links.map((l) => `<div class="row"><span class="row-main"><span class="row-title"><span class="share-kind ${l.kind}">${l.kind === 'practice' ? (l.page === 'formations' ? 'Formations' : 'Practice') : 'Take'}</span> <span>${esc(l.kind === 'practice' ? (l.page === 'formations' ? p.project.title : practiceName) : (l.videos?.title || 'Video'))}</span></span><span class="row-meta">${`${l.views} ${l.views === 1 ? 'view' : 'views'} · ${l.expires_at ? `expires ${new Date(l.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'never expires'} · last changed by ${esc(names[l.updated_by || l.created_by] || 'someone')}`}</span></span>
           <span class="row-side"><button class="btn small" data-copy-link="${l.token}">Copy</button>${manageLinks ? `<button class="btn small ghost" data-link-off="${l.kind}:${l.token}">Turn off</button>` : ''}</span></div>`).join('')}</div>`
           : '<p class="panel-empty">No links are on. Share a take or the Practice page from its Share button.</p>'}
         ${!p.isOwner ? (manageLinks ? '' : '<p class="fine left">Only the project owner can share with a link in this project.</p>')
@@ -502,7 +502,7 @@ function suggestStack(title, videos, lastViewedId) {
 }
 
 // "Run-through · Nov 16": the day it was filmed (the file's date), not the day it's uploaded.
-const runThrough = (date) => `Run-through · ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+const runThrough = (date) => `Run-through · ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 // A file name worth keeping as the video's name ("Chorus 1 full.mp4" → "Chorus 1 full"), or null for the ones
 // cameras and phones make up (IMG_4127, VID_20261116_1902, PXL_…, Screen Recording…, a string of digits).
 function nameFromFile(fileName) {
@@ -528,7 +528,7 @@ export async function createVideo(projectId, { request = null, name = null } = {
   let generic = !request && !name; // a dated "Run-through" says nothing about which video this is
   const values = await dialog({
     title: request ? `Submit: ${request.title}` : 'Upload video',
-    body: request ? (request.due_at ? `Due ${new Date(request.due_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'Your video goes to everyone on the project.') : 'Re-shooting something you already uploaded? Open that video and use <b>Upload new take</b> — its open notes come along.',
+    body: request ? (request.due_at ? `Due ${new Date(request.due_at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'Your video goes to everyone on the project.') : 'Re-shooting something you already uploaded? Open that video and use <b>Upload new take</b> — its open notes come along.',
     // The video first (what people reach for), then a name that's already filled in and easy to change.
     fields: [
       { name: 'file', label: 'Video', type: 'file', accept: 'video/mp4,video/quicktime,video/webm', required: true, hint: FILE_HINT,
@@ -862,7 +862,7 @@ async function makeQr(text) {
 export async function showInviteQr(link, title, expiresAt) {
   let qr;
   try { qr = await makeQr(qrUrl(link)); } catch { return toast('Couldn’t make the QR code. Copy the link instead.', 'error'); }
-  const until = new Date(expiresAt).toLocaleDateString();
+  const until = new Date(expiresAt).toLocaleDateString('en-US');
   const el = document.createElement('dialog');
   el.className = 'qr-full';
   el.innerHTML = `<div class="qr-full-card">

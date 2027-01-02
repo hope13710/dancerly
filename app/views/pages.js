@@ -428,7 +428,7 @@ function pageRefs(p, pageId) {
       sb.from('project_pages').select('id, title').eq('project_id', projectId).neq('id', pageId).order('updated_at', { ascending: false }).limit(200)
     ]);
     const soon = Date.now() - 864e5;
-    const date = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const date = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     return [
       ...(p.members.length >= 3 ? [{ group: 'People', label: 'everyone', sub: `Notify all ${p.members.length - 1} people`, ref: `everyone/${projectId}`, text: 'everyone' }] : []),
       ...p.members.map((m) => ({ group: 'People', label: m.name, sub: m.user_id === p.me ? 'You' : m.role === 'owner' ? 'Owner' : '', ref: `person/${m.user_id}`, text: m.name })),

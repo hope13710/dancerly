@@ -13,6 +13,7 @@ import { countAt, countLabel, tapTempo } from '../counts.js';
 import { overlayChrome } from '../player-chrome.js';
 import { choreoKey, loadTakeShift, saveTakeShift, shiftByMusic, focusRange, LOOP_LENGTHS } from '../choreo-align.js';
 import { loadPlan, createMini, onChoreoClock } from '../formation-mini.js';
+import { posterFor } from '../thumbs.js';
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5]; // the same speeds as a take's player
 const SPEED_KEY = 'looproom:practice-speed';
@@ -215,8 +216,8 @@ export async function setChoreo(projectId, { videoId = null, youtube = null, tit
 }
 
 // ---------- Players: one small interface over a <video> and a YouTube embed ----------
-export function filePlayer(host, src) {
-  host.innerHTML = `<video class="practice-video" playsinline preload="metadata" src="${esc(src)}"></video>`;
+export function filePlayer(host, src, poster = null) {
+  host.innerHTML = `<video class="practice-video" playsinline preload="metadata" ${poster ? `poster="${esc(poster)}"` : ''} src="${esc(poster ? src : `${src}#t=0.001`)}"></video>`;
   const v = host.querySelector('video');
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => f());
@@ -449,7 +450,7 @@ export async function renderPractice(projectId, guest = null) {
   };
   let player;
   try {
-    player = choreo.kind === 'file' ? filePlayer(media, guest ? choreo.url : await takeUrl(choreo.take.storage_path)) : youtubePlayer(media, choreo.id, showError);
+    player = choreo.kind === 'file' ? filePlayer(media, guest ? choreo.url : await takeUrl(choreo.take.storage_path), guest ? null : await posterFor(choreo.take.thumb_path)) : youtubePlayer(media, choreo.id, showError);
   } catch (error) {
     media.innerHTML = `<div class="practice-error"><p>${esc(friendlyError(error))}</p></div>`;
     return null;
@@ -546,7 +547,7 @@ export async function renderPractice(projectId, guest = null) {
     };
     $('[data-secs]').innerHTML = row(-1, 'Whole song', player.duration ? `${fmt(0)}–${fmt(player.duration)}` : '')
       + sections.map((s, i) => row(i, esc(s.section || `Section ${i + 1}`), `${time(i)}${s.counts ? ` · <span>${esc(s.counts)}</span>` : countRange(i)}`)).join('')
-      + (sections.length || guest ? '' : `<div class="sec-empty"><b>Mark the parts of the song</b><p>Play to where a part starts (the intro, a verse, the chorus), then tap “Add a section”. Tap a section to loop it.</p></div>`);
+      + (sections.length || guest ? '' : `<div class="sec-empty"><b>Mark the parts of the song</b><p>Play to where a part starts (the intro, a verse, the chorus), then choose “Add a section”. Pick a section to loop it.</p></div>`);
     $('[data-bands]').innerHTML = sections.map((s, i) => { const [a, b] = bounds(i); return `<i class="t-band b${i % BANDS}" style="left:${pct(a)};width:calc(${pct(Number.isFinite(b) ? b : player.duration)} - ${pct(a)})" title="${esc(s.section || '')}"></i>`; }).join('');
     $$('[data-prev], [data-next]').forEach((b) => { b.disabled = !sections.length; });
     $$('[data-loop]').forEach((b) => b.addEventListener('click', () => pick(Number(b.dataset.loop), { from: 'list' })));
@@ -632,7 +633,7 @@ export async function renderPractice(projectId, guest = null) {
       done();
       player.pause();
       track('practice_to_take', { laps });
-      const day = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      const day = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       createVideo(projectId, { name: `${name} · ${day}` });
     });
     track('practice_next_shown', { laps });
@@ -809,7 +810,7 @@ export async function renderPractice(projectId, guest = null) {
     track('practice_section_added', { kind: choreo.kind, count: sections.length + 1, end: 't_end' in row });
     await loadSections();
     paintSections();
-    toast(`“${got.section}” added. Tap it to loop.`);
+    toast(`“${got.section}” added. Pick it to loop.`);
   }
   // How far along a section is, for the whole team (Overview counts the clean ones): Learning → Practicing → Clean.
   // A section's stage, for the whole team: pick it from a menu that says what each one means (like a note's focus area).

@@ -148,9 +148,9 @@ export async function renderPeople() {
     </div>`;
 
   view.innerHTML = `<section class="page">
-    ${pageHead('People', { sub: `${people.length} ${people.length === 1 ? 'person' : 'people'} across your projects${pending.length ? ` · ${pending.length} invited` : ''}`, actions: hasProjects ? '<button class="btn primary" data-invite>Invite people</button>' : '' })}
+    ${pageHead('People', { sub: `${people.length === 1 ? 'Just you for now' : `${people.length} people across your projects`}${pending.length ? ` · ${pending.length} invited` : ''}`, actions: hasProjects ? '<button class="btn primary" data-invite>Invite people</button>' : '' })}
     ${alone
-      ? previewEmpty('rows', 'It’s just you so far', 'Invite people to a project. Everyone you share a project with shows up here, with the notes they give and the takes they send.', `<button class="btn primary" data-invite>Invite people</button>${samplePeek('people')}`, 'people')
+      ? previewEmpty('rows', 'No one else yet', 'Invite people to a project. Everyone you share a project with shows up here, with the notes they give and the takes they send.', `<button class="btn primary" data-invite>Invite people</button>${samplePeek('people')}`, 'people')
       : `<div class="filters people-filters">
           <label class="known-field people-search">${ic('search')}<input type="search" class="known-search" data-people-search placeholder="Search people" aria-label="Search people" autocomplete="off" /></label>
           ${realProjects().length > 1 ? `<label class="select-wrap"><span class="sr-only">Project</span><select data-project><option value="">All projects</option>${realProjects().map((p) => `<option value="${p.id}" ${p.id === projectFilter ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>` : ''}

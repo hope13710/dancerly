@@ -68,7 +68,7 @@ export async function renderQueue() {
           ${avatar(names[v.latest.uploaded_by], v.latest.uploaded_by, 'sm')}
           <span class="row-main"><span class="row-title">${esc(v.title)}</span>
             <span class="row-meta"><b>${esc(names[v.latest.uploaded_by] || 'Someone')}</b> · ${v.latest.number === 1 ? 'new video' : `Take ${v.latest.number}`}${v.takes.length > 1 ? ` · ${v.takes.length} new takes` : ''} · ${esc(v.project)}</span></span>
-          <span class="row-side">${v.resubmitted ? '<span class="pill info">Resubmitted</span>' : ''}${v.request_id ? '<span class="pill">Assignment</span>' : ''}<small>Waiting since ${new Date(v.waiting_since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small><span class="chev">${ic('right', 'solo')}</span></span>
+          <span class="row-side">${v.resubmitted ? '<span class="pill info">Resubmitted</span>' : ''}${v.request_id ? '<span class="pill">Assignment</span>' : ''}<small>Waiting since ${new Date(v.waiting_since).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small><span class="chev">${ic('right', 'solo')}</span></span>
         </a>`).join('')}</div>`
       : alone ? previewEmpty('rows', 'New videos land here', 'When someone uploads a video or a new take to your projects, it waits here until you’ve watched it. Invite people to get started.', `<button class="btn primary" data-start-action="invite">Invite people</button>${samplePeek('queue')}`, 'queue')
       : empty('check_circle', 'You’re all caught up', 'When someone uploads a video or a new take, it waits here until you’ve watched it.', samplePeek('queue'))}

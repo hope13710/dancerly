@@ -5600,20 +5600,23 @@ body.is-guest .topbar {
   flex: none;
 }
 @media (max-width: 600px) {
+  /* One row on a phone: it stays pinned on every sample screen, so it has to stay small. */
   .sample-bar {
-    flex-wrap: wrap;
-    padding: var(--space-8) var(--space-16);
+    gap: var(--space-8);
+    padding: var(--space-6) var(--space-12);
   }
-  .sample-bar p span {
-    display: none;
-  }
-  .sample-bar .sample-actions {
-    width: 100%;
-  }
-  .sample-bar .sample-actions .btn {
-    flex: 1;
-    justify-content: center;
-  }
+  .sample-bar .sample-dot { display: none; }
+  .sample-bar p { flex: 1 0 auto; min-width: 52px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sample-bar p > span { display: none; }
+  .sample-bar .sample-actions { gap: var(--space-2); width: auto; }
+  .sample-bar .sample-actions .btn { flex: none; }
+  .sample-bar .sample-actions .btn.ghost { padding-inline: var(--space-8); }
+}
+.sample-bar i { font-style: normal; }
+.sample-bar .sb-short { display: none; }
+@media (max-width: 600px) {
+  .sample-bar .sb-long { display: none; }
+  .sample-bar .sb-short { display: inline; }
 }
 .side-sample {
   flex: none;
@@ -7560,9 +7563,11 @@ button.row {
 @media (max-width: 900px) and (min-height: 600px) {
   .player-col {
     position: sticky;
-    top: var(--topbar-h, 60px);
+    top: calc(var(--topbar-h, 60px) + var(--sample-h, 0px));
     z-index: 6;
   }
+  /* Pinned only while it leaves room for the notes under it (main.js measures it). */
+  .player-col.no-pin { position: relative; top: auto; }
 }
 
 /* Home previews: a sketch on the frame, and the sketch toolbar while drawing */
@@ -11475,7 +11480,7 @@ main h2 { letter-spacing: var(--tracking-title); }
 
 @media (max-width: 720px) {
   .player-pair.with-stage { grid-template-columns: 1fr; }
-  .fm-mini-stage .fm-stage { max-height: 34vh; }
+  .fm-mini-stage .fm-stage { max-height: 26vh; }
 }
 .player-col.is-full .player-pair.with-stage { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .player-col.is-full .fm-mini { height: 100%; max-height: 100%; }
@@ -11598,3 +11603,20 @@ main h2 { letter-spacing: var(--tracking-title); }
 /* Error: a field that's wrong gets the danger line, and its hint becomes the reason and the fix. */
 :where(.field, .dialog-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea)[aria-invalid="true"] { border-color: var(--color-danger-fg); }
 :where(.field, .dialog-card):has([aria-invalid="true"]) small { color: var(--color-danger-text); }
+
+/* A setting's explanation is the point of the setting: it wraps instead of trailing off. */
+.toggle-row .row-meta { white-space: normal; overflow: visible; line-height: var(--line-height-snug); }
+/* Tabs that don't fit on a phone: a soft edge on the side that has more. A mask would hide the More sheet, so
+   the fade is a sticky layer at each end of the row. */
+@media (max-width: 600px) {
+  .tabs.project-tabs.more-right::after, .tabs.project-tabs.more-left::before {
+    content: "";
+    position: sticky;
+    flex: none;
+    width: var(--space-32);
+    margin-bottom: 1px;
+    pointer-events: none;
+  }
+  .tabs.project-tabs.more-right::after { right: 0; margin-left: calc(-1 * var(--space-32)); background: linear-gradient(90deg, transparent, var(--color-bg) 85%); }
+  .tabs.project-tabs.more-left::before { left: 0; margin-right: calc(-1 * var(--space-32)); background: linear-gradient(270deg, transparent, var(--color-bg) 85%); order: -1; }
+}

@@ -240,7 +240,35 @@ async function route({ restoreScroll = false } = {}) {
     view.querySelector('[data-retry]')?.addEventListener('click', () => route());
   } finally {
     clearTimeout(timer);
-    if (ticket === routeTicket) view.removeAttribute('aria-busy');
+    if (ticket === routeTicket) { view.removeAttribute('aria-busy'); tabsOverflow(); pinPlayers(); }
+  }
+}
+
+// On a phone held upright the player stays pinned while the notes scroll, but only while it leaves room for
+// them: with the formations stage open it can be most of the screen, and then the page scrolls as usual.
+const pinWatch = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => entries.forEach((e) => fitPin(e.target))) : null;
+function fitPin(col) {
+  const sampleH = document.querySelector('.sample-bar:not([hidden])')?.offsetHeight || 0;
+  document.documentElement.style.setProperty('--sample-h', `${sampleH}px`); // the player pins under the sample bar, not behind it
+  const room = innerHeight - (document.querySelector('.topbar')?.offsetHeight || 60) - sampleH;
+  col.classList.toggle('no-pin', col.offsetHeight > room * 0.62);
+}
+function pinPlayers() {
+  for (const col of view.querySelectorAll('.player-col')) { fitPin(col); pinWatch?.observe(col); }
+}
+addEventListener('resize', () => view.querySelectorAll('.player-col').forEach(fitPin), { passive: true });
+
+// A row of tabs wider than the phone: the current tab is scrolled into view, and a fade at the edge says there's more.
+function tabsOverflow() {
+  for (const row of view.querySelectorAll('.tabs.project-tabs')) {
+    const mark = () => {
+      row.classList.toggle('more-left', row.scrollLeft > 2);
+      row.classList.toggle('more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+    };
+    const on = row.querySelector('[aria-current="page"]');
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - 16);
+    mark();
+    if (!row.dataset.overflowWired) { row.dataset.overflowWired = '1'; row.addEventListener('scroll', mark, { passive: true }); addEventListener('resize', mark, { passive: true }); }
   }
 }
 
@@ -346,10 +374,10 @@ function paintSampleBar(sample) {
   const hasOwn = state.projects.some((p) => !p.is_sample);
   // The next real step: make a project, then put a video in it, then just get back to it.
   const graduated = Boolean(state.profile?.onboarding?.seen?.sample_graduated);
-  const [cta, next] = !hasOwn ? ['Start my own project', 'project'] : graduated ? ['Go to my projects', 'projects'] : ['Upload a video of my own', 'upload'];
+  const [cta, next, short] = !hasOwn ? ['Start my own project', 'project', 'Start my own'] : graduated ? ['Go to my projects', 'projects', 'My projects'] : ['Upload a video of my own', 'upload', 'Upload mine'];
   bar.innerHTML = `<span class="sample-dot" aria-hidden="true">${ic('sample', 'solo')}</span>
-    <p><b>You’re in the sample project.</b> <span>Only you can see it. Try anything: nothing here reaches anyone, and it goes back to how it started when you come back later.</span></p>
-    <span class="sample-actions"><button class="btn small primary" data-sample-own="${next}">${cta}</button><button class="btn small ghost" data-reset-sample title="Put the sample back to how it started">Reset</button><a class="btn small ghost" href="/app" data-link>Exit sample</a></span>`;
+    <p><b><i class="sb-long">You’re in the sample project.</i><i class="sb-short">Sample</i></b> <span>Only you can see it. Try anything: nothing here reaches anyone, and it goes back to how it started when you come back later.</span></p>
+    <span class="sample-actions"><button class="btn small primary" data-sample-own="${next}"><i class="sb-long">${cta}</i><i class="sb-short">${short}</i></button><button class="btn small ghost" data-reset-sample title="Put the sample back to how it started">Reset</button><a class="btn small ghost" href="/app" data-link aria-label="Exit sample"><i class="sb-long">Exit sample</i><i class="sb-short">Exit</i></a></span>`;
 }
 
 // Unread count for the Inbox badge (sidebar) and the bell (phones). Kept live by a realtime channel.
@@ -567,7 +595,7 @@ function renderLogin() {
         <a class="auth-brand" href="/" aria-label="dancerly home"><img class="brand-logo" src="/logo-wordmark.png" alt="dancerly" width="542" height="128" /></a>
         <div class="seg" role="tablist"><button role="tab" type="button" data-mode="signup" aria-selected="${signup}">Sign up</button><button role="tab" type="button" data-mode="login" aria-selected="${!signup}">Log in</button></div>
         <h1>${sending ? (signup ? 'Sign up to send your note' : 'Log in to send your note') : joining ? (signup ? 'Join the project on dancerly' : 'Log in to join the project') : signup ? 'Create your free account' : 'Welcome back'}</h1>
-        <p class="muted">${sending ? 'Your note is saved. It goes to the project as soon as you log in.' : joining ? (signup ? 'Create your account and you’re in. We’ll confirm your email once.' : 'You’ll go straight into the project.') : signup ? 'Free for you and your whole team. No credit card. We’ll confirm your email once.' : 'Log in with your email and password.'}</p>
+        <p class="muted">${sending ? 'Your note is saved. It goes to the project as soon as you log in.' : joining ? (signup ? 'Create your account and you’re in. We’ll confirm your email once.' : 'You’ll go straight into the project.') : signup ? 'Free for you and your whole team. No credit card. We’ll confirm your email once.' : (GOOGLE_ENABLED ? 'Pick up where you left off.' : 'Log in with your email and password.')}</p>
         ${farewell ? '<p class="form-note" role="status">Your account has been deleted. Thanks for rehearsing with us.</p>' : ''}
         ${notice ? `<p class="form-error" role="alert">${esc(notice)}</p>` : ''}
         ${GOOGLE_ENABLED ? `<button type="button" class="btn google" data-google>${GOOGLE_G} Continue with Google</button><div class="or"><span>or with email</span></div>` : ''}

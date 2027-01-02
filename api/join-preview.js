@@ -30,10 +30,11 @@ async function invite(code) {
 
 export default async function handler(req, res) {
   const code = String(req.query.code || '');
-  // The app itself: the same index.html the static site serves (build.js copies it as is), bundled with this
-  // function (vercel.json includeFiles). Checked to really be the app before it's served.
-  let html = '';
-  try { html = readFileSync(new URL('../app/index.html', import.meta.url), 'utf8'); } catch { html = ''; }
+  // The app itself: the index.html the static site serves (build.js points it at the bundled app), bundled with
+  // this function (vercel.json includeFiles). The source copy is the fallback. Checked to really be the app.
+  const read = (path) => { try { return readFileSync(new URL(path, import.meta.url), 'utf8'); } catch { return ''; } };
+  let html = read('../dist/app/index.html');
+  if (!isApp(html)) html = read('../app/index.html');
   if (!isApp(html)) {
     // Couldn't read the page: send people to it unchanged (the static route), so the link still works.
     res.setHeader('Cache-Control', 'no-store');
