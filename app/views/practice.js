@@ -318,11 +318,11 @@ export async function renderPractice(projectId, guest = null) {
     groups: schema.sectionPeople ? Promise.resolve(sb.from('project_groups').select('id, name, project_group_members(user_id)').eq('project_id', projectId).order('name')).catch(() => ({ data: null })) : null,
     plan: loadPlan(projectId).catch(() => null)
   };
-  const p = guest ? { project: { id: null, title: guest.project, is_sample: false }, isOwner: false } : await loadProject(projectId);
+  const p = guest ? { project: { id: null, title: guest.project, is_sample: false }, isOwner: false } : await loadProject(projectId, { withChoreo: true });
   const choreo = guest
     ? (guest.choreo.kind === 'youtube' ? { kind: 'youtube', id: guest.choreo.id, title: guest.choreo.title || guest.title || '' }
       : { kind: 'file', url: guest.choreo.url, video: { id: null, title: guest.title, bpm: guest.choreo.bpm }, take: { id: null, count_start: guest.choreo.count_start } })
-    : await loadChoreo(p.project);
+    : await p.choreo;
   const base = guest ? null : `/app/p/${projectId}`;
   // Everyone in the project sees Share (to copy the link); turning it on or changing it follows canShareLinks.
   const canShare = !guest && schema.shareLinks && !p.project.is_sample;

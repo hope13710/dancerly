@@ -6,7 +6,7 @@ import { showEvent } from './calendar.js';
 import { loadProject, projectHead } from './project.js';
 import { ic } from '../icons.js';
 import { renderInsights } from './insights.js';
-import { loadChoreo, chooseChoreo, choreoTitle, canChoreo } from './practice.js';
+import { chooseChoreo, choreoTitle, canChoreo } from './practice.js';
 import { pageSnippet } from './pages.js';
 import { taskCount } from '../editor.js';
 
@@ -14,7 +14,7 @@ export async function renderProjectOverview(projectId) {
   const { view, setCrumbs } = ctx;
   const nowIso = new Date().toISOString();
   const [p, { data: extra }, { data: rows }, { data: events }, { count: openNotes }, { data: requests }, { data: videos }, { data: pinnedPages }] = await Promise.all([
-    loadProject(projectId),
+    loadProject(projectId, { withChoreo: true }),
     sb.from('projects').select('goal, music_title, music_url').eq('id', projectId).single(),
     sb.from('count_sheet_rows').select('status, video_id, t_start').eq('project_id', projectId),
     sb.from('project_events').select('id, project_id, title, kind, starts_at, ends_at, location, details, created_by').eq('project_id', projectId).gte('starts_at', nowIso).order('starts_at').limit(5),
@@ -25,7 +25,7 @@ export async function renderProjectOverview(projectId) {
   ]);
   setCrumbs([['Projects', '/app/projects'], [p.project.title, `/app/p/${projectId}`], ['Overview']]);
   // What the team dances: the choreo video sits with the goal and the music (Practice is one tap away).
-  const choreo = schema.choreo ? await loadChoreo(p.project) : null;
+  const choreo = schema.choreo ? await p.choreo : null;
   const choreoId = choreo?.kind === 'file' ? choreo.video.id : null;
   const parts = choreo ? (rows || []).filter((r) => r.t_start !== null && (choreoId ? r.video_id === choreoId : !r.video_id)).length : 0;
   const practiceHref = `/app/p/${projectId}/practice?from=overview`;

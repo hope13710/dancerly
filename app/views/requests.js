@@ -175,7 +175,30 @@ export async function newRequest(projectId) {
 export async function renderRequest(projectId, requestId) {
   const { view, setCrumbs, navigate } = ctx;
   const me = ctx.state.session.user.id;
-  const [p, { requests, videos }] = await Promise.all([loadProject(projectId), loadRequests(projectId)]);
+  // What the assignment points at (a reference video and its take, or a section) only needs the assignment itself:
+  // it loads as soon as the assignments are in, alongside the members' names.
+  const requestsQ = loadRequests(projectId);
+  const refsQ = requestsQ.then(({ requests }) => {
+    const found = requests.find((x) => x.id === requestId);
+    if (!found) return null;
+    const refQ = found.reference_video_id
+      ? sb.from('videos').select('id, title').eq('id', found.reference_video_id).maybeSingle().then(async ({ data: reference }) => {
+        // A reference take: open it on that take, with how much of its feedback is still open.
+        const [refTake, refOpen] = reference && found.reference_take_id ? await Promise.all([
+          sb.from('takes').select('number').eq('id', found.reference_take_id).maybeSingle().then((x) => x.data),
+          sb.from('notes').select('id', { count: 'exact', head: true }).eq('take_id', found.reference_take_id).neq('status', 'resolved').then((x) => x.count || 0)
+        ]) : [null, 0];
+        return [reference, refTake, refOpen];
+      })
+      : [null, null, 0];
+    // A practice reference: the choreo video, or one section of it, opened in Practice (migration 084).
+    const sectionQ = schema.assignLoop && found.reference_section_id
+      ? sb.from('count_sheet_rows').select('id, section, counts').eq('id', found.reference_section_id).maybeSingle().then((x) => x.data)
+      : null;
+    return Promise.all([refQ, sectionQ]);
+  });
+  refsQ.catch(() => {});
+  const [p, { requests, videos }] = await Promise.all([loadProject(projectId), requestsQ]);
   const r = requests.find((x) => x.id === requestId);
   if (!r) throw new Unavailable('This assignment isn’t available', 'It may have been deleted, or it isn’t in this project.', [`/app/p/${projectId}/requests`, 'Back to Assignments']);
   setCrumbs([['Projects', '/app/projects'], [p.project.title, `/app/p/${projectId}`], ['Assignments', `/app/p/${projectId}/requests`], [r.title]]);
@@ -186,15 +209,8 @@ export async function renderRequest(projectId, requestId) {
   const missing = subs.length - submitted;
   const ready = r.status === 'active' && subs.length && subs.every((s) => s.state === 'fixed');
   const author = p.members.find((m) => m.user_id === r.created_by)?.name || 'A former member';
-  const reference = r.reference_video_id ? (await sb.from('videos').select('id, title').eq('id', r.reference_video_id).maybeSingle()).data : null;
-  // A reference take: open it on that take, with how much of its feedback is still open.
-  const [refTake, refOpen] = reference && r.reference_take_id ? await Promise.all([
-    sb.from('takes').select('number').eq('id', r.reference_take_id).maybeSingle().then((x) => x.data),
-    sb.from('notes').select('id', { count: 'exact', head: true }).eq('take_id', r.reference_take_id).neq('status', 'resolved').then((x) => x.count || 0)
-  ]) : [null, 0];
+  const [[reference, refTake, refOpen], section] = await refsQ;
   const refHref = reference ? `/app/p/${projectId}/v/${reference.id}${refTake ? `?take=${refTake.number}` : ''}` : '';
-  // A practice reference: the choreo video, or one section of it, opened in Practice (migration 084).
-  const section = schema.assignLoop && r.reference_section_id ? (await sb.from('count_sheet_rows').select('id, section, counts').eq('id', r.reference_section_id).maybeSingle()).data : null;
   const practiceRef = Boolean(section || (schema.assignLoop && r.reference_choreo));
   view.innerHTML = `<section class="page narrow-wide">
     <header class="page-head"><div>

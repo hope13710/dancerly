@@ -8,7 +8,7 @@ import { ctx } from '../ctx.js';
 import { ic } from '../icons.js';
 import { track } from '../onboarding.js';
 import { loadProject } from './project.js';
-import { loadChoreo, choreoTitle, filePlayer, youtubePlayer, youtubeId, wireGuestJoin } from './practice.js';
+import { choreoTitle, filePlayer, youtubePlayer, youtubeId, wireGuestJoin } from './practice.js';
 import { PRESETS, PALETTE, MAX_SPOTS, uid, applyPreset, presetPoints, positionsAt, sceneAt, sceneEnd, sortScenes, crowded, countLabel, beat, clock, clockFine, step, snapTime, moveScene, resizeScene, planLength, newPlan, resizeStage, spotLabel, nextMove, moveWords, untilWords } from '../formation-model.js';
 import { createStage, thumb } from '../formation-stage.js';
 import { createTimeline } from '../formation-timeline.js';
@@ -42,7 +42,14 @@ export function formationsRow(projectId, plan) {
 // read-only, with the music and the video beside the stage.
 export async function renderFormations(projectId, guest = null) {
   const { view, setCrumbs } = ctx;
-  const p = guest ? { project: { id: null, title: guest.project, is_sample: false, members_edit_formations: false }, members: [], me: null, isOwner: false } : await loadProject(projectId);
+  // The plan and the sections only need the project's id, and the choreo video its row: they load alongside the
+  // project rather than after it.
+  const early = guest || !schema.formations ? null : {
+    plan: loadPlan(projectId),
+    rows: Promise.resolve(sb.from('count_sheet_rows').select(`section, video_id, t_start${schema.sectionEnd ? ', t_end' : ''}`).eq('project_id', projectId))
+  };
+  if (early) { early.plan.catch(() => {}); early.rows.catch(() => {}); }
+  const p = guest ? { project: { id: null, title: guest.project, is_sample: false, members_edit_formations: false }, members: [], me: null, isOwner: false } : await loadProject(projectId, { withChoreo: Boolean(early) });
   const base = guest ? null : `/app/p/${projectId}`;
   if (!guest) setCrumbs([['Projects', '/app/projects'], [p.project.title, base], ['Formations']]);
   if (!guest && !schema.formations) {
@@ -53,7 +60,7 @@ export async function renderFormations(projectId, guest = null) {
     ? [guest.choreo ? (guest.choreo.kind === 'youtube' ? { kind: 'youtube', id: guest.choreo.id, title: guest.choreo.title || '' }
       : { kind: 'file', url: guest.choreo.url, video: { id: null, title: guest.choreo.title || 'Choreo video', bpm: guest.choreo.bpm }, take: { id: null, count_start: guest.choreo.count_start } }) : null,
     { ...guest.plan, media: { clock: guest.clock, music: guest.music, tempo: guest.tempo, ref: guest.ref }, version: 0 }]
-    : await Promise.all([loadChoreo(p.project), loadPlan(projectId)]);
+    : await Promise.all([p.choreo, early.plan]);
   const canEdit = !guest && canEditFormations(p);
   const me = p.me;
   const names = guest ? (guest.names || {}) : Object.fromEntries(p.members.map((m) => [m.user_id, m.name]));
@@ -70,7 +77,7 @@ export async function renderFormations(projectId, guest = null) {
   if (guest) sections = (guest.sections || []).sort((a, b) => a.start - b.start).map((s, i, list) => ({ ...s, end: s.end ?? list[i + 1]?.start ?? null }));
   else if (choreo) {
     const videoId = choreo.kind === 'file' ? choreo.video.id : null;
-    const { data } = await sb.from('count_sheet_rows').select(`section, video_id, t_start${schema.sectionEnd ? ', t_end' : ''}`).eq('project_id', projectId);
+    const { data } = await early.rows;
     sections = (data || []).filter((r) => r.t_start !== null && (videoId ? r.video_id === videoId : !r.video_id))
       .map((r) => ({ name: r.section || 'Section', start: Number(r.t_start), end: has(r.t_end) ? Number(r.t_end) : null }))
       .sort((a, b) => a.start - b.start)

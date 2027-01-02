@@ -31,6 +31,15 @@ export async function renderCalendar(projectId = null) {
   const now = new Date();
   const [y, m] = (params.get('m') || `${now.getFullYear()}-${now.getMonth() + 1}`).split('-').map(Number);
   const month = new Date(y, m - 1, 1);
+  // Month: the weeks covering it (Mon–Sun). Agenda: today through 60 days out.
+  const gridStart = new Date(month); gridStart.setDate(1 - ((month.getDay() + 6) % 7));
+  const gridEnd = new Date(gridStart); gridEnd.setDate(gridStart.getDate() + 42);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const agendaEnd = new Date(today); agendaEnd.setDate(today.getDate() + 60);
+  const range = mode === 'month' ? [gridStart, gridEnd] : [today, agendaEnd];
+  // One project's calendar already knows which project: its items load alongside the project.
+  const itemsEarly = projectId ? loadItems([projectId], ...range) : null;
+  itemsEarly?.catch(() => {});
   const p = projectId ? await loadProject(projectId) : null;
   await state.projectsReady;
   const projectIds = projectId ? [projectId] : realProjects().map((x) => x.id);
@@ -39,12 +48,7 @@ export async function renderCalendar(projectId = null) {
   const link = (changes) => `${base}?${new URLSearchParams({ view: mode, m: `${month.getFullYear()}-${month.getMonth() + 1}`, ...changes })}`;
   const shift = (n) => { const d = new Date(month.getFullYear(), month.getMonth() + n, 1); return `${d.getFullYear()}-${d.getMonth() + 1}`; };
 
-  // Month: the weeks covering it (Mon–Sun). Agenda: today through 60 days out.
-  const gridStart = new Date(month); gridStart.setDate(1 - ((month.getDay() + 6) % 7));
-  const gridEnd = new Date(gridStart); gridEnd.setDate(gridStart.getDate() + 42);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const agendaEnd = new Date(today); agendaEnd.setDate(today.getDate() + 60);
-  const items = projectIds.length ? await loadItems(projectIds, mode === 'month' ? gridStart : today, mode === 'month' ? gridEnd : agendaEnd) : [];
+  const items = itemsEarly ? await itemsEarly : projectIds.length ? await loadItems(projectIds, ...range) : [];
   const byDay = new Map();
   for (const it of items) { const k = dayKey(it.at); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(it); }
 

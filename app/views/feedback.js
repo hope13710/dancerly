@@ -3,7 +3,7 @@ import { sb, $, esc } from '../client.js';
 import { ctx } from '../ctx.js';
 import { hasChoreo } from '../choreo-align.js';
 import { samplePeek } from '../onboarding.js';
-import { NOTE_SELECT, noteRow, tabs, empty, previewEmpty, hasRealVideo, pageHead, namesFor, notesForMe, noSample, realProjects } from './shared.js';
+import { NOTE_SELECT, noteRow, tabs, empty, previewEmpty, hasRealVideo, pageHead, namesFor, notesForMe, notesForMeSources, noSample, realProjects } from './shared.js';
 
 const VIEWS = [
   ['for-me', 'For you'],
@@ -19,10 +19,13 @@ const STATUSES = [
 export async function renderFeedback() {
   const { state, view, setCrumbs, navigate } = ctx;
   setCrumbs([['Feedback']]);
-  await state.projectsReady;
   const me = state.session.user.id;
   const params = new URLSearchParams(location.search);
   const which = VIEWS.some(([k]) => k === params.get('view')) ? params.get('view') : 'for-me';
+  // Which videos, takes and mentions are yours doesn't need the project list: it loads alongside it.
+  const mySources = which === 'for-me' ? notesForMeSources(me) : null;
+  mySources?.catch(() => {});
+  await state.projectsReady;
   const status = STATUSES.some(([k]) => k === params.get('status')) ? params.get('status') : 'todo';
   const project = params.get('project') || '';
   const url = (changes) => {
@@ -33,7 +36,7 @@ export async function renderFeedback() {
 
   let notes;
   if (which === 'for-me') {
-    notes = await notesForMe(me);
+    notes = await notesForMe(me, { sources: mySources });
   } else {
     let q = noSample(sb.from('notes').select(NOTE_SELECT)).order('created_at', { ascending: false }).limit(300);
     if (which === 'by-me') q = q.eq('author_id', me);

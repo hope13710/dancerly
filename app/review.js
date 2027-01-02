@@ -30,6 +30,12 @@ const savedSpeed = () => { try { const s = Number(localStorage.getItem(SPEED_KEY
 // The review screen: one video, its takes, and the team's notes on them.
 
 export async function mountReview({ projectId, videoId, me, view, navigate, setCrumbs }) {
+  // The notes only need the video's id: they load alongside the video rather than after the page is drawn.
+  const notesQuery = () => sb.from('notes')
+    .select(cols('id, take_id, t_start, t_end, body, status, author_id, private_to, created_at, edited_at, resolved_at, sketch, category, note_reactions(user_id), note_replies(id, author_id, body, created_at), note_mentions(user_id)'))
+    .eq('video_id', videoId).order('t_start');
+  let notesEarly = Promise.resolve(notesQuery());
+  notesEarly.catch(() => {});
   const [{ data: project, error: pErr }, { data: video, error: vErr }, { data: takes, error: tErr }, members] = await Promise.all([
     sb.from('projects').select(cols('id, title, is_sample, created_by, choreo_video_id, choreo_youtube, choreo_bpm, choreo_count_start, members_share_links')).eq('id', projectId).single(),
     sb.from('videos').select(`id, title, created_by, request_id, bpm, requests!videos_request_id_fkey(title)${schema.videoKind ? ', kind' : ''}`).eq('id', videoId).eq('project_id', projectId).single(),
@@ -191,9 +197,10 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
 
   // ---------- Notes ----------
   async function loadNotes() {
-    const { data, error } = await sb.from('notes')
-      .select(cols('id, take_id, t_start, t_end, body, status, author_id, private_to, created_at, edited_at, resolved_at, sketch, category, note_reactions(user_id), note_replies(id, author_id, body, created_at), note_mentions(user_id)'))
-      .eq('video_id', videoId).order('t_start');
+    // The first time, the notes that started loading with the video.
+    const first = notesEarly;
+    notesEarly = null;
+    const { data, error } = await (first || notesQuery());
     if (error) return toast(friendlyError(error), 'error');
     r.notes = data.map((n) => {
       // A note from another take moves to the same moment in this one, when the takes are lined up.

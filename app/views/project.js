@@ -104,10 +104,15 @@ export async function restoreFromTrash(kind, id, after = () => {}) {
 }
 
 // Shared header + tabs for every project screen.
-export async function loadProject(projectId) {
+// withChoreo: also load the choreo video (p.choreo, a promise) as soon as the project row is in, rather than after
+// the members' names.
+export async function loadProject(projectId, { withChoreo = false } = {}) {
+  const projectQ = Promise.resolve(sb.from('projects').select(cols('id, title, image_url, is_sample, created_at, created_by, target_event_id, allow_share_cards, auto_recap, choreo_video_id, choreo_youtube, choreo_title, choreo_bpm, choreo_count_start, members_share_practice, members_share_links, members_edit_formations')).eq('id', projectId).single());
+  const choreoQ = withChoreo ? projectQ.then(({ data }) => (data ? loadChoreo(data) : null)) : null;
+  choreoQ?.catch(() => {});
   // The goal (the next show) only needs the project's id, so it loads alongside rather than after.
   const [{ data: project, error }, members, upcoming] = await Promise.all([
-    sb.from('projects').select(cols('id, title, image_url, is_sample, created_at, created_by, target_event_id, allow_share_cards, auto_recap, choreo_video_id, choreo_youtube, choreo_title, choreo_bpm, choreo_count_start, members_share_practice, members_share_links, members_edit_formations')).eq('id', projectId).single(),
+    projectQ,
     loadMembers(projectId),
     upcomingEvents(projectId)
   ]);
@@ -116,7 +121,7 @@ export async function loadProject(projectId) {
   const goal = projectGoal(project, upcoming);
   const me = ctx.state.session.user.id;
   const isOwner = members.some((m) => m.user_id === me && m.role === 'owner');
-  return { project, members, isOwner, me, goal };
+  return { project, members, isOwner, me, goal, choreo: choreoQ };
 }
 
 // Four tabs people use every week; the rest one tap away under More, and Settings as a gear (Hick's law:
@@ -155,12 +160,14 @@ export function projectHead({ project, members, goal }, tab, actions = '') {
 
 export async function renderProject(projectId) {
   const { view, setCrumbs } = ctx;
+  const planQ = loadPlan(projectId);
+  planQ.catch(() => {});
   const [p, { data: videos, error: vErr }] = await Promise.all([
-    loadProject(projectId),
+    loadProject(projectId, { withChoreo: true }),
     notChoreo(sb.from('videos').select('id, title, created_at, created_by, takes(id, number, created_at, storage_path, thumb_path, project_id, video_id), notes(status)')).eq('project_id', projectId).order('created_at', { ascending: false })
   ]);
   if (vErr) throw vErr;
-  const [choreo, formationPlan] = await Promise.all([loadChoreo(p.project), loadPlan(projectId)]);
+  const [choreo, formationPlan] = await Promise.all([p.choreo, planQ]);
   setCrumbs([['Projects', '/app/projects'], [p.project.title]]);
   // The sample is its creator's sandbox: they can always clear it out, even after handing ownership away.
   const sampleMine = p.project.is_sample && p.project.created_by === p.me;
@@ -257,11 +264,14 @@ export async function renderProjectNotes(projectId) {
 
 export async function renderProjectPeople(projectId) {
   const { view, setCrumbs } = ctx;
+  // Requests to join from a shared video (migration 040): owners decide here. Asked for alongside the project and
+  // shown only to owners.
+  const asksQ = schema.joinRequests ? Promise.resolve(sb.from('join_requests').select('id, user_id, requester_name, body, t_start, created_at, video_id, videos(title)').eq('project_id', projectId).eq('status', 'pending').order('created_at')) : null;
+  asksQ?.catch(() => {});
   const [p, groups] = await Promise.all([loadProject(projectId), loadGroups(projectId)]);
   setCrumbs([['Projects', '/app/projects'], [p.project.title, `/app/p/${projectId}`], ['People']]);
-  // Requests to join from a shared video (migration 040): owners decide here.
-  const { data: asks } = p.isOwner && schema.joinRequests
-    ? await sb.from('join_requests').select('id, user_id, requester_name, body, t_start, created_at, video_id, videos(title)').eq('project_id', projectId).eq('status', 'pending').order('created_at')
+  const { data: asks } = p.isOwner && asksQ
+    ? await asksQ
     : { data: [] };
   view.innerHTML = `<section class="page">
     ${projectHead(p, 'people', '<button class="btn primary" data-invite>Invite people</button>')}
@@ -329,23 +339,33 @@ export async function renderProjectPeople(projectId) {
 
 export async function renderProjectSettings(projectId) {
   const { view, setCrumbs } = ctx;
+  // The invites, and (when everyone in the project sees them) the share links, don't depend on the project's details:
+  // they load alongside it.
+  const linksTeam = schema.teamLinks;
+  const linkQueries = () => Promise.all([
+    sb.from('video_shares').select(`token, views, expires_at, revoked, created_by, video_id, videos(title)${linksTeam ? ', updated_by' : ''}`).eq('project_id', projectId).eq('revoked', false),
+    sb.from('practice_shares').select(`token, views, expires_at, revoked, created_by${linksTeam ? ', updated_by' : ''}${schema.formationMedia ? ', page' : ''}`).eq('project_id', projectId).eq('revoked', false)
+  ]);
+  const invitesQ = Promise.resolve(sb.from('project_invites').select('code, created_at, expires_at, created_by').eq('project_id', projectId).eq('revoked', false).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }));
+  const linksEarly = linksTeam && schema.shareLinks ? linkQueries() : null;
+  invitesQ.catch(() => {});
+  linksEarly?.catch(() => {});
   const p = await loadProject(projectId);
   setCrumbs([['Projects', '/app/projects'], [p.project.title, `/app/p/${projectId}`], ['Settings']]);
-  const { data: invites } = await sb.from('project_invites').select('code, created_at, expires_at, created_by').eq('project_id', projectId).eq('revoked', false).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false });
+  const { data: invites } = await invitesQ;
   // Every link that's open to anyone right now (061), for everyone in the project to see; who can share can turn
   // one off here too (064).
   const liveLink = (l) => !l.revoked && (!l.expires_at || new Date(l.expires_at) > new Date());
-  const linksTeam = schema.teamLinks;
   const manageLinks = linksTeam ? canShareLinks(p.project, p.isOwner) : p.isOwner;
   const [{ data: takeLinks }, { data: practiceLinks }] = (p.isOwner || linksTeam) && schema.shareLinks
-    ? await Promise.all([
-      sb.from('video_shares').select(`token, views, expires_at, revoked, created_by, video_id, videos(title)${linksTeam ? ', updated_by' : ''}`).eq('project_id', projectId).eq('revoked', false),
-      sb.from('practice_shares').select(`token, views, expires_at, revoked, created_by${linksTeam ? ', updated_by' : ''}${schema.formationMedia ? ', page' : ''}`).eq('project_id', projectId).eq('revoked', false)
-    ])
+    ? await (linksEarly || linkQueries())
     : [{ data: [] }, { data: [] }];
   const links = [...(practiceLinks || []).filter(liveLink).map((l) => ({ ...l, kind: 'practice', page: l.page || 'practice' })), ...(takeLinks || []).filter(liveLink).map((l) => ({ ...l, kind: 'take' }))];
-  const names = await namesFor([...(invites || []).map((i) => i.created_by), ...links.map((l) => l.updated_by || l.created_by)]);
-  const practiceName = links.some((l) => l.kind === 'practice' && l.page !== 'formations') ? choreoTitle(await loadChoreo(p.project)) : '';
+  const needsChoreo = links.some((l) => l.kind === 'practice' && l.page !== 'formations');
+  const [names, practiceName] = await Promise.all([
+    namesFor([...(invites || []).map((i) => i.created_by), ...links.map((l) => l.updated_by || l.created_by)]),
+    needsChoreo ? loadChoreo(p.project).then(choreoTitle) : ''
+  ]);
   const canRevoke = (i) => p.isOwner || i.created_by === p.me;
   // A project goes to the Trash first (migration 033); the sample keeps its own Remove sample.
   const trashable = schema.projectTrash && !p.project.is_sample;

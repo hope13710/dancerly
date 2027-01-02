@@ -263,16 +263,17 @@ export async function renderProjectRecaps(projectId) {
   const { view, setCrumbs } = ctx;
   const me = ctx.state.session.user.id;
   const show = new URLSearchParams(location.search).get('show') || 'all';
-  const [p, { data: rawRecaps, error }] = await Promise.all([
-    loadProject(projectId),
-    sb.from('recaps').select(SELECT()).eq('project_id', projectId).order('created_at', { ascending: false }).limit(200)
-  ]);
+  const recapsQ = Promise.resolve(sb.from('recaps').select(SELECT()).eq('project_id', projectId).order('created_at', { ascending: false }).limit(200));
+  // Who made them: as soon as the recaps are in, alongside the project's members.
+  const namesQ = recapsQ.then(({ data }) => (data ? namesFor(data.map((r) => r.created_by)) : null));
+  namesQ.catch(() => {});
+  const [p, { data: rawRecaps, error }] = await Promise.all([loadProject(projectId), recapsQ]);
   if (error) throw error;
   const recaps = rawRecaps;
   setCrumbs([['Projects', '/app/projects'], [p.project.title, `/app/p/${projectId}`], ['Recaps']]);
   const filtered = recaps.filter((r) => show === 'team' ? r.team || r.shared_at : show === 'mine' ? r.created_by === me && !r.team : show === 'pinned' ? isPinned(r) : true);
   const groups = pinnedFirst(groupVersions(filtered));
-  const names = await namesFor(recaps.map((r) => r.created_by));
+  const names = await namesQ;
   const pinned = groups.filter((g) => isPinned(g.latest));
   const rest = groups.filter((g) => !isPinned(g.latest));
   const byWeek = new Map();
@@ -338,23 +339,24 @@ export async function renderRecap(recapId) {
     return;
   }
   setCrumbs([['Projects', '/app/projects'], [r.projects?.title || 'Project', `/app/p/${r.project_id}`], ['Recaps', `/app/p/${r.project_id}/recaps`], [r.content?.headline ? (r.content.headline.length > 48 ? `${r.content.headline.slice(0, 47)}…` : r.content.headline) : 'Recap']]);
-  const names = await namesFor([r.created_by]);
   const mine = r.created_by === me && !r.team;
   // New feedback since: for a team recap, only what it could include (team-visible, the same video).
   let newerQ = sb.from('notes').select('id', { count: 'exact', head: true }).eq('project_id', r.project_id).gt('created_at', r.notes_up_to);
   if (r.team) newerQ = newerQ.is('private_to', null);
   if (r.team && r.video_id) newerQ = newerQ.eq('video_id', r.video_id);
-  const [{ count: newer }, { data: role }] = await Promise.all([
+  // Everything below needs only the recap: it all loads at once.
+  const [names, { count: newer }, { data: role }, pulse, { data: myFeedback }] = await Promise.all([
+    namesFor([r.created_by]),
     newerQ,
-    sb.from('project_members').select('role').eq('project_id', r.project_id).eq('user_id', me).maybeSingle()
+    sb.from('project_members').select('role').eq('project_id', r.project_id).eq('user_id', me).maybeSingle(),
+    r.team ? teamPulse(r).catch(() => null) : null,
+    sb.from('recap_feedback').select(schema.recapReason ? 'helpful, reason' : 'helpful').eq('recap_id', r.id).eq('user_id', me).maybeSingle(),
+    ctx.state.projectsReady
   ]);
   const isOwner = role?.role === 'owner';
   const canRedo = mine || r.team;
-  const pulse = r.team ? await teamPulse(r).catch(() => null) : null;
   const pinned = isPinned(r);
-  const { data: myFeedback } = await sb.from('recap_feedback').select(schema.recapReason ? 'helpful, reason' : 'helpful').eq('recap_id', r.id).eq('user_id', me).maybeSingle();
   const cited = (r.sources || []).map((src, i) => ({ ...src, n: i + 1 }));
-  await ctx.state.projectsReady;
   const sampleProject = ctx.state.projects.some((p) => p.id === r.project_id && p.is_sample);
   // Just generated? A short fade-in, once.
   let fresh = false;

@@ -8,10 +8,14 @@ import { openCardEditor } from '../progress-card.js';
 import { ic } from '../icons.js';
 
 // Your real teammates. The sample's made-up teammates appear only inside the sample (and on their own page).
-async function roster({ withSample = false } = {}) {
-  await ctx.state.projectsReady;
+// rows: the memberships, if they're already loading (memberRows).
+const memberRows = (withSample) => {
   const q = sb.from('project_members').select('user_id, role, project_id, joined_at, projects(title)');
-  const { data, error } = await (withSample ? q : noSample(q));
+  return Promise.resolve(withSample ? q : noSample(q));
+};
+async function roster({ withSample = false, rows = null } = {}) {
+  await ctx.state.projectsReady;
+  const { data, error } = await (rows || memberRows(withSample));
   if (error) throw error;
   const names = await namesFor(data.map((m) => m.user_id));
   const people = {};
@@ -112,13 +116,20 @@ export async function renderPeople() {
   await state.projectsReady; // the project filter and the invites need your projects
   const params = new URLSearchParams(location.search);
   const projectFilter = realProjects().some((p) => p.id === params.get('project')) ? params.get('project') : '';
-  const [people, pending] = await Promise.all([roster(), pendingInvites()]);
-  const ids = people.map((p) => p.id);
-  // Activity counts in two light queries.
-  const [{ data: notes }, { data: takes }] = await Promise.all([
-    noSample(sb.from('notes').select('author_id, created_at')).in('author_id', ids).order('created_at', { ascending: false }).limit(1000),
-    noSample(notChoreo(sb.from('takes').select('uploaded_by, created_at'))).in('uploaded_by', ids).order('created_at', { ascending: false }).limit(1000)
-  ]);
+  // Activity counts in two light queries: for everyone in the memberships, as soon as those are in (alongside
+  // their names).
+  const rows = memberRows(false);
+  const activity = rows.then(({ data, error }) => {
+    if (error || !data) return null;
+    const ids = [...new Set(data.map((m) => m.user_id))];
+    return Promise.all([
+      noSample(sb.from('notes').select('author_id, created_at')).in('author_id', ids).order('created_at', { ascending: false }).limit(1000),
+      noSample(notChoreo(sb.from('takes').select('uploaded_by, created_at'))).in('uploaded_by', ids).order('created_at', { ascending: false }).limit(1000)
+    ]);
+  });
+  activity.catch(() => {});
+  const [people, pending] = await Promise.all([roster({ rows }), pendingInvites()]);
+  const [{ data: notes }, { data: takes }] = await activity;
   const stat = (id) => {
     const n = (notes || []).filter((x) => x.author_id === id);
     const t = (takes || []).filter((x) => x.uploaded_by === id);
@@ -199,11 +210,21 @@ export async function renderPerson(userId) {
   const { state, view, setCrumbs } = ctx;
   const me = state.session.user.id;
   const sampleOnly = isSamplePerson(userId);
+  const scope = (q) => (sampleOnly ? q : noSample(q));
+  await state.projectsReady;
+  // Their notes and takes, and the notes on those takes, need only who they are: they load alongside the roster.
+  const mine = Promise.all([
+    scope(sb.from('notes').select(NOTE_SELECT)).eq('author_id', userId).order('created_at', { ascending: false }).limit(100),
+    scope(notChoreo(sb.from('takes').select('id, number, created_at, thumb_path, storage_path, project_id, video_id, videos(title), projects(title)'))).eq('uploaded_by', userId).order('created_at', { ascending: false })
+  ]);
+  const receivedQ = mine.then(([, { data: theirTakes }]) => (theirTakes?.length
+    ? scope(sb.from('notes').select(NOTE_SELECT)).in('take_id', theirTakes.map((t) => t.id)).neq('author_id', userId).order('created_at', { ascending: false }).limit(100)
+    : null));
+  receivedQ.catch(() => {});
   const people = await roster({ withSample: sampleOnly });
   // Your own page always opens, even before you have a project of your own (the roster leaves the sample out).
   const person = people.find((p) => p.id === userId)
     || (userId === me ? { id: me, name: state.profile?.display_name || 'You', projects: [] } : null);
-  const scope = (q) => (sampleOnly ? q : noSample(q));
   // Someone you no longer share a project with (they left, or you did): not an error, just not yours to see.
   if (!person) {
     setCrumbs([['People', '/app/people'], ['Profile']]);
@@ -215,10 +236,7 @@ export async function renderPerson(userId) {
   const self = userId === me;
   const show = new URLSearchParams(location.search).get('show');
   const tab = ['received', 'videos', 'progress'].includes(show) ? show : 'given';
-  const [{ data: given }, { data: theirTakes }] = await Promise.all([
-    scope(sb.from('notes').select(NOTE_SELECT)).eq('author_id', userId).order('created_at', { ascending: false }).limit(100),
-    scope(notChoreo(sb.from('takes').select('id, number, created_at, thumb_path, storage_path, project_id, video_id, videos(title), projects(title)'))).eq('uploaded_by', userId).order('created_at', { ascending: false })
-  ]);
+  const [{ data: given }, { data: theirTakes }] = await mine;
   // The videos they put takes into, newest first: each opens at their latest take there.
   const videos = [];
   for (const t of theirTakes || []) {
@@ -226,10 +244,7 @@ export async function renderPerson(userId) {
     if (v) v.count += 1; else videos.push({ video_id: t.video_id, latest: t, count: 1 });
   }
   let received = [];
-  if (theirTakes?.length) {
-    const { data } = await scope(sb.from('notes').select(NOTE_SELECT)).in('take_id', theirTakes.map((t) => t.id)).neq('author_id', userId).order('created_at', { ascending: false }).limit(100);
-    received = data || [];
-  }
+  if (theirTakes?.length) received = (await receivedQ)?.data || [];
   const list = tab === 'given' ? given || [] : tab === 'received' ? received : [];
   // Progress: their videos with two or more takes, Take 1 next to the latest, and how many notes got fixed.
   let growth = [];
