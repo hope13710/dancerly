@@ -11766,22 +11766,6 @@ main h2 { letter-spacing: var(--tracking-title); }
 @media (min-width: 1180px) {
   .fm-view.has-video { grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); }
 }
-/* Phones and tablets: the video floats small over the stage's top corner (formations.js sets its top, under the line
-   above the stage) instead of pushing the stage and timeline down. Tap it to make it bigger; while you drag a dancer
-   it fades and lets the drag through. */
-@media (max-width: 900px) {
-  .fm-view { position: relative; }
-  .fm-view.has-video .fm-video {
-    position: absolute; top: var(--space-48); right: var(--space-8); z-index: 4;
-    width: 36%; max-width: 220px; max-height: none; aspect-ratio: 16 / 9;
-    border-radius: var(--radius-md); box-shadow: var(--shadow-2); outline: 1px solid var(--color-stage-raised);
-    cursor: zoom-in; transition: width var(--duration-base) var(--ease), opacity var(--duration-fast) var(--ease);
-  }
-  .fm-view.has-video .fm-video.big { width: 80%; max-width: 480px; cursor: zoom-out; }
-  .fm-view.has-video .fm-stage { max-height: calc(100dvh - 400px); }
-  .fm-view.placing .fm-video { opacity: 0.15; pointer-events: none; }
-}
-
 /* ===== Practice: the video first, the formation map a picture-in-picture over its corner ===== */
 .player-pair.with-pip { position: relative; }
 .player-pair.with-pip > .fm-pane {
@@ -11811,3 +11795,37 @@ main h2 { letter-spacing: var(--tracking-title); }
 }
 /* Full screen: the map stays a picture-in-picture (not the full-height column the video screen uses). */
 .player-col.is-full .player-pair.with-pip > .fm-pane { height: auto; max-height: calc(100% - 2 * var(--space-8)); }
+
+/* ===== Formations on a phone: the video above the stage, everything on one screen ===== */
+@media (max-width: 720px) {
+  /* The top bar already names the project: the title shares a row with icon buttons, the views get the next. */
+  .formations:not(.is-guest-practice) .practice-eyebrow { display: none; }
+  .formations .review-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-8); }
+  .formations .review-head > div:first-child { min-width: 0; }
+  .formations .review-head .practice-actions { display: contents; }
+  .formations .review-head .fm-view-seg { grid-column: 1 / -1; grid-row: 2; }
+  .formations .review-head .practice-actions .btn > span { display: none; }
+  .formations .review-head .practice-actions .btn { min-width: var(--touch-min); justify-content: center; }
+  /* With the video on: a little less height for the video and the stage so the timeline stays on screen. */
+  .fm-view.has-video .fm-video { max-height: 190px; }
+  .fm-view.has-video .fm-stage-box { padding-top: var(--space-8); }
+  .fm-view.has-video .fm-stage { min-height: 0; max-height: 190px; }
+}
+
+/* Practice on a phone held upright: the map is a card under the video (no taller than it), folded from its title row. */
+.fm-mini-fold { display: none; }
+@media (max-width: 720px) and (orientation: portrait) {
+  .player-col:not(.is-full) .player-pair.with-pip > .fm-pane {
+    position: static; width: auto; min-width: 0; max-width: none; max-height: none;
+    margin: var(--space-8) var(--space-8) 0; padding: var(--space-4) var(--space-8) var(--space-8);
+    box-shadow: none; cursor: auto;
+  }
+  .player-col:not(.is-full) .player-pair.with-pip > .fm-pane .fm-mini-head { display: flex; min-height: var(--touch-min); cursor: pointer; }
+  .player-col:not(.is-full) .player-pair.with-pip > .fm-pane .fm-mini-stage .fm-stage { height: auto; max-height: 158px; }
+  .player-col:not(.is-full) .player-pair.with-pip > .fm-pane.folded { padding-bottom: var(--space-4); }
+  .player-col:not(.is-full) .player-pair.with-pip > .fm-pane.folded .fm-mini-stage { display: none; }
+  .player-col:not(.is-full) .player-pair.with-pip .player-badge { left: auto; right: 12px; }
+  .player-col:not(.is-full) .fm-mini-fold { display: grid; place-items: center; width: var(--touch-min); height: var(--touch-min); margin-right: calc(-1 * var(--space-8)); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); }
+  .player-col:not(.is-full) .fm-mini-open { width: var(--touch-min); height: var(--touch-min); }
+  .fm-pane.folded .fm-mini-fold .ic { transform: rotate(180deg); }
+}

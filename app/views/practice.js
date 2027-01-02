@@ -384,6 +384,8 @@ export async function renderPractice(projectId, guest = null) {
   let countsUi = null; // the counts panel (set up below, once the player exists)
   let toggleStage = null; // shows or hides the small stage (S), when there are formations
   let setPipBig = null; // makes the small stage over the video bigger or smaller
+  let unwatchUpright = null;
+  let paintPipMode = null; // picture-in-picture or a card under the video, as the screen allows
   let fit = null; // sizes the player in full screen (set up below)
   let looping = false; // a section loops only once someone picks it
   const wanted = params.get('section');
@@ -483,22 +485,45 @@ export async function renderPractice(projectId, guest = null) {
       view: mirror ? 'mirror' : 'audience',
       href: guest ? null : `${base}/formations`
     });
-    // The map floats small over the video's corner (only the stage and your dot); where you go next and the
-    // formation's note sit in a line under the video, readable at any size. Tap the map for a bigger one, tap again
-    // (or Esc) to shrink it. Its link still opens Formations.
+    // Wide screens and full screen: the map floats small over the video's corner (only the stage and your dot); tap
+    // it for a bigger one, tap again (or Esc) to shrink it. A phone held upright: a card under the video instead, whose
+    // title row folds it away. Either way, where you go next and the formation's note sit in a line under the video.
     const info = $('[data-pip-info]');
     info.append(stagePane.querySelector('[data-mini-next]'), stagePane.querySelector('[data-mini-memo]'));
-    stagePane.setAttribute('role', 'button');
-    stagePane.tabIndex = 0;
+    const upright = matchMedia('(max-width: 720px) and (orientation: portrait)');
+    const stacked = () => upright.matches && !$('[data-col]')?.classList.contains('is-full');
+    const fold = document.createElement('button');
+    fold.type = 'button';
+    fold.className = 'fm-mini-fold';
+    fold.innerHTML = ic('up', 'solo');
+    stagePane.querySelector('.fm-mini-head').append(fold);
+    const FOLD_KEY = 'looproom:practice-map-folded';
+    const setFold = (folded, remember = true) => {
+      stagePane.classList.toggle('folded', folded);
+      fold.setAttribute('aria-expanded', String(!folded));
+      fold.setAttribute('aria-label', folded ? 'Show the formation map' : 'Hide the formation map');
+      if (remember) save(FOLD_KEY, folded ? '1' : '0');
+    };
+    setFold(read(FOLD_KEY, '0') === '1', false);
     setPipBig = (big) => {
-      stagePane.classList.toggle('big', big);
+      stagePane.classList.toggle('big', big && !stacked());
+      if (stacked()) { ['role', 'tabindex', 'aria-expanded', 'aria-label'].forEach((a) => stagePane.removeAttribute(a)); return; }
+      stagePane.setAttribute('role', 'button');
+      stagePane.tabIndex = 0;
       stagePane.setAttribute('aria-expanded', String(big));
       stagePane.setAttribute('aria-label', big ? 'Formation map, large. Select to make it smaller' : 'Formation map. Select to make it bigger');
     };
+    paintPipMode = () => setPipBig(stagePane.classList.contains('big'));
     setPipBig(false);
-    stagePane.addEventListener('click', (ev) => { if (!ev.target.closest('.fm-mini-open')) setPipBig(!stagePane.classList.contains('big')); });
+    upright.addEventListener('change', paintPipMode);
+    unwatchUpright = () => upright.removeEventListener('change', paintPipMode);
+    stagePane.addEventListener('click', (ev) => {
+      if (ev.target.closest('.fm-mini-open')) return;
+      if (stacked()) { if (ev.target.closest('.fm-mini-head')) setFold(!stagePane.classList.contains('folded')); return; }
+      setPipBig(!stagePane.classList.contains('big'));
+    });
     stagePane.addEventListener('keydown', (ev) => {
-      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === stagePane) { ev.preventDefault(); ev.stopPropagation(); setPipBig(!stagePane.classList.contains('big')); }
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === stagePane && !stacked()) { ev.preventDefault(); ev.stopPropagation(); setPipBig(!stagePane.classList.contains('big')); }
     });
     const setStage = (on, { remember = true } = {}) => {
       stagePane.hidden = !on;
@@ -921,6 +946,7 @@ export async function renderPractice(projectId, guest = null) {
   const setFull = (on) => {
     col.classList.toggle('is-full', on);
     document.body.classList.toggle('player-full', on);
+    paintPipMode?.();
     fullBtn.setAttribute('aria-pressed', String(on));
     fullBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
     fullBtn.title = on ? 'Exit full screen (F)' : 'Full screen (F)';
@@ -1222,6 +1248,7 @@ export async function renderPractice(projectId, guest = null) {
 
   return () => {
     document.removeEventListener('keydown', onKey);
+    if (unwatchUpright) unwatchUpright();
     document.removeEventListener('click', outsideSpeed);
     document.removeEventListener('visibilitychange', onVisible);
     document.removeEventListener('fullscreenchange', onFs);
