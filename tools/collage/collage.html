@@ -17,7 +17,7 @@
   html, body { margin: 0; }
   body { width: 2000px; height: 1125px; overflow: hidden; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
     background: radial-gradient(1200px 800px at 70% 40%, #f3f2fb 0%, #eceef3 60%, #e8eaf0 100%); color: #14171d; }
-  .plane { position: absolute; left: 0; top: 0; width: 3000px; height: 2200px; transform-origin: 0 0; transform: translate(-300px, 330px) rotate(-17deg) scale(0.8); }
+  .plane { position: absolute; left: 0; top: 0; width: 3000px; height: 2200px; transform-origin: 0 0; transform: translate(-350px, 330px) rotate(-17deg) scale(0.8); }
   .t { position: absolute; border-radius: 30px; overflow: hidden; }
   .dark { background: #1b1f27; color: #eef0f4; box-shadow: 0 30px 60px rgba(20, 23, 29, 0.22), inset 0 0 0 1px rgba(255,255,255,0.06); }
   .light { background: #fff; color: #14171d; box-shadow: 0 30px 60px rgba(20, 23, 29, 0.12), inset 0 0 0 1px rgba(20,23,29,0.06); }
@@ -74,6 +74,87 @@
   .fmchip.on { box-shadow: inset 0 0 0 2px #8b80ff; background: #2a2850; }
   .fmchip svg { display: block; width: 100%; height: auto; }
   .fmchip span { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; color: #aeb5c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Phone screens: laid out at the app's phone width (390) and scaled up, so spacing matches the real app */
+  .phone .screen { background: #fff; }
+  .app { position: absolute; left: 0; top: 0; width: 390px; transform: scale(var(--k)); transform-origin: 0 0; background: #fff; color: #14171d; font-size: 15px; overflow: hidden; display: flex; flex-direction: column; }
+  .app .island { top: 11px; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; }
+  .app .sb { height: 50px; padding: 17px 34px 0; font-weight: 700; font-size: 16px; display: flex; }
+  .app .sbr { margin-left: auto; font-size: 12px; letter-spacing: 1px; }
+  .app .i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .app .sp { flex: 1; }
+  .app .hd { display: flex; align-items: center; gap: 18px; height: 48px; padding: 0 18px 0 14px; border-bottom: 1px solid #eceef2; }
+  .app .hd b { font-size: 17px; margin-left: -10px; }
+  .app .ttl { padding: 12px 16px 14px; }
+  .app .h1 { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; }
+  .app .row2 { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .app .tk { padding: 8px 13px; border-radius: 10px; font-weight: 600; color: #5d6573; font-size: 14px; }
+  .app .tk.on { background: #14171d; color: #fff; }
+  .app .tk.nb { box-shadow: inset 0 0 0 1px #dfe2e8; color: #14171d; background: #fff; }
+  .app .crumb { display: flex; gap: 8px; align-items: center; color: #5d6573; font-size: 13px; }
+  .app .pill { background: #eeecff; color: #4536c8; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+  .app .seg { display: flex; gap: 8px; margin-top: 12px; }
+  .app .seg > div { flex: 1; display: flex; padding: 4px; border-radius: 12px; background: #eef0f4; }
+  .app .seg > div span { flex: 1; text-align: center; padding: 8px 0; border-radius: 9px; font-weight: 600; color: #5d6573; font-size: 14px; }
+  .app .seg > div span.on { background: #fff; color: #14171d; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .app .sq { width: 42px; display: grid; place-items: center; border-radius: 10px; box-shadow: inset 0 0 0 1px #dfe2e8; }
+  .app .vid { position: relative; height: 219px; overflow: hidden; background: #000; }
+  .app .vid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .app .tc { position: absolute; right: 10px; top: 8px; color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .app .eight { position: absolute; left: 10px; bottom: 10px; background: rgba(20,23,29,0.85); color: #fff; border-radius: 8px; padding: 3px 9px 4px; font-size: 22px; font-weight: 800; line-height: 1; text-align: center; }
+  .app .eight small { display: block; font-size: 10px; color: #b3abff; font-weight: 700; margin-bottom: 2px; }
+  .app .dtb { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(20,23,29,0.88); color: #eef0f4; font-size: 13px; }
+  .app .dtb i { width: 1px; height: 16px; background: #3b4048; }
+  .app .dtb b { width: 13px; height: 13px; border-radius: 50%; }
+  .app .dtb b.on { box-shadow: 0 0 0 2px #1b1f27, 0 0 0 3.5px #ef4135; }
+  .app .dtb em { font-style: normal; background: #fff; color: #14171d; font-weight: 700; border-radius: 6px; padding: 2px 7px; font-size: 12px; }
+  .app > * { flex: none; }
+  .app > .dk { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .app .dk { background: #14171d; color: #eef0f4; padding: 0 16px; }
+  .app .m { color: #8d95a5; }
+  .app .sk { display: flex; align-items: center; gap: 10px; font-size: 13px; font-variant-numeric: tabular-nums; padding: 14px 0 10px; color: #c8cdd6; }
+  .app .tr { flex: 1; position: relative; height: 5px; border-radius: 5px; background: #3a404c; }
+  .app .tr i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: #5b4dea; }
+  .app .tr u { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #f5a524; }
+  .app .tr b { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(91,77,234,0.5); }
+  .app .ctl { display: flex; align-items: center; gap: 8px; }
+  .app .pl { width: 48px; height: 48px; border-radius: 50%; background: #fff; color: #14171d; display: grid; place-items: center; flex: none; }
+  .app .cb { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px #343a46; font-size: 13px; font-weight: 600; color: #dfe3ea; flex: none; }
+  .app .cb.on { background: #2a2850; box-shadow: inset 0 0 0 1.5px #8b80ff; color: #b3abff; }
+  .app .fmp { margin-top: 12px; border-radius: 14px; background: #1b1f27; box-shadow: inset 0 0 0 1px #2b303a; padding: 10px; }
+  .app .fmp { display: flex; gap: 12px; align-items: center; }
+  .app .fmt { flex: 1; display: grid; gap: 4px; font-size: 13px; }
+  .app .fmt .nx { margin-top: 4px; color: #b3abff; font-size: 12px; font-weight: 600; }
+  .app .fmp [data-revstage] { width: 150px; flex: none; }
+  .app .fmh { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; }
+  .app .fmh span { color: #8d95a5; }
+  .app .fm-stage-box { padding: 0; background: transparent; }
+  .app .fm-stage-box .fm-stage { min-height: 0; max-height: none; }
+  .app .tb { margin-top: 12px; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px #2b303a; font-size: 13px; white-space: nowrap; overflow: hidden; }
+  .app .flt { display: flex; gap: 6px; margin-top: 10px; white-space: nowrap; font-size: 12.5px; color: #c8cdd6; }
+  .app .flt span { padding: 7px 10px; border-radius: 16px; box-shadow: inset 0 0 0 1px #343a46; }
+  .app .flt b { color: #fff; }
+  .app .nt { margin-top: 10px; border-radius: 14px; background: #1b1f27; padding: 12px; box-shadow: inset 0 0 0 1px #2b303a; }
+  .app .nt.sel { box-shadow: inset 0 0 0 1.5px #5b4dea; background: #1f2232; }
+  .app .nh { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .app .nh .av { width: 24px; height: 24px; font-size: 11px; }
+  .app .ck { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #5d6573; }
+  .app .nb2 { margin-top: 8px; font-size: 14.5px; line-height: 1.4; }
+  .app .tm { display: inline-flex; gap: 6px; align-items: center; padding: 2px 7px; border-radius: 6px; background: #2b303a; font-size: 12px; font-weight: 700; margin-right: 4px; vertical-align: 1px; }
+  .app .tm em { font-style: normal; color: #b3abff; }
+  .app .tm.on { background: #3b9eff; color: #0b1a2b; }
+  .app .tm.on em { color: #0b1a2b; }
+  .app .cat { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 14px; font-size: 12px; font-weight: 600; box-shadow: inset 0 0 0 1px #343a46; }
+  .app .addbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 30px; background: #14171d; border-top: 1px solid #262b35; }
+  .app .add { display: flex; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: #1f232c; color: #eef0f4; box-shadow: inset 0 0 0 1px #343a46; font-size: 15px; }
+  .app .home { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 5px; background: rgba(255,255,255,0.85); }
+  .app .hint { text-align: center; font-size: 12.5px; color: #8d95a5; margin-bottom: 6px; }
+  .app .memo { margin-top: 10px; padding: 10px 12px; border-left: 3px solid #8b80ff; border-radius: 6px 12px 12px 6px; background: #1f232c; font-size: 13.5px; line-height: 1.4; }
+  .app .ply { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .app .ply b { font-size: 17px; font-variant-numeric: tabular-nums; } .app .ply small { display: block; color: #b3abff; font-size: 12.5px; font-weight: 600; }
+  .app .tools { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 0 6px; font-size: 14px; color: #c8cdd6; }
+  .app .tools .off { opacity: 0.35; } .app .tools em { font-style: normal; background: #5b4dea; color: #fff; width: 44px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 18px; }
+  .app .tl { margin: 12px -16px 0; }
 </style>
 </head>
 <body>
@@ -183,62 +264,69 @@
     </div>
   </div>
 
-  <!-- ===== Phone 1: the video screen ===== -->
-  <div class="phone" style="left:1440px; top:60px; width:730px; height:1500px">
-    <div class="screen" style="zoom:1.13">
+  <!-- ===== Phone 1: the review screen, drawn at the app's phone size (390 wide) and scaled ===== -->
+  <div class="phone" style="left:1440px; top:60px; width:710px; height:1480px">
+    <div class="screen"><div class="app" style="--k:1.7282; height:835px">
       <div class="island"></div>
-      <div class="status">9:41</div>
-      <div style="padding:0 34px">
-        <div class="row" style="justify-content:space-between; font-size:19px"><span class="muted">Nova Crew — Overdrive / Chorus — full out</span></div>
-        <div class="row" style="gap:10px; margin:14px 0"><span class="chip" style="background:#fff; color:#14171d">Take 2</span><span class="chip line">Take 3</span></div>
-        <div class="video">
-          <img src="/samples/hero.jpg" alt="" />
-          <svg viewBox="0 0 572 322" style="position:absolute; inset:0; width:100%; height:100%"><ellipse cx="205" cy="80" rx="34" ry="28" fill="none" stroke="#f5c400" stroke-width="5"/><path d="M165 88 C140 86 120 90 100 96 M100 96 L114 84 M100 96 L114 106" fill="none" stroke="#ef4135" stroke-width="5" stroke-linecap="round"/></svg>
-          <span style="position:absolute; right:14px; top:12px; font-weight:700; font-size:17px; background:rgba(0,0,0,0.5); padding:3px 8px; border-radius:8px">01:13.4</span>
-          <div class="toolbar"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg><svg class="ico" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg><span class="sep"></span><span class="sw" style="background:#f5c400"></span><span class="sw" style="background:#ef4135; box-shadow:0 0 0 3px #1b1f27, 0 0 0 5px #ef4135"></span><span class="sw" style="background:#4fc3f7"></span><span class="sw" style="background:#fff"></span><span class="sep"></span><span class="btn white" style="padding:6px 12px; font-size:16px">Done</span></div>
+      <div class="sb">9:41<span class="sbr">▂▄▆ ◔</span></div>
+      <div class="hd"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><b>Spring Showcase</b><span class="sp"></span><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div>
+      <div class="ttl">
+        <div class="h1">Chorus — full out</div>
+        <div class="row2"><span class="tk">Take 1</span><span class="tk on">Take 2</span><span class="tk nb">＋ New take</span><span class="sp"></span><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></div>
+      </div>
+      <div class="vid">
+        <img src="/samples/hero.jpg" alt="" />
+        <svg viewBox="0 0 390 219" style="position:absolute; inset:0; width:100%; height:100%"><ellipse cx="142" cy="58" rx="24" ry="20" fill="none" stroke="#f5c400" stroke-width="3.5"/><path d="M114 64 C96 62 82 66 68 70 M68 70 L78 62 M68 70 L78 77" fill="none" stroke="#ef4135" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <span class="tc">00:13.4</span>
+        <span class="eight"><small>Eight 3</small>6</span>
+        <div class="dtb"><span>✎</span><span>↗</span><span>○</span><i></i><b style="background:#f5c400"></b><b class="on" style="background:#ef4135"></b><b style="background:#4fc3f7"></b><b style="background:#fff"></b><i></i><em>Done</em></div>
+      </div>
+      <div class="dk">
+        <div class="sk"><span>00:13</span><div class="tr"><i style="width:45%"></i><u style="left:20%"></u><u style="left:43%"></u><u style="left:52%"></u><u style="left:70%"></u><b style="left:45%"></b></div><span>00:30</span></div>
+        <div class="ctl"><span class="pl"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="cb">🔈</span><span class="cb">1×</span><span class="cb">⟲</span><span class="cb">♫</span><span class="cb on">⛶</span><span class="cb">⇆</span></div>
+        <div class="fmp">
+          <div class="fmt"><span class="m" style="font-size:11px; font-weight:700; letter-spacing:.06em">FORMATION</span><b>4 of 5 · Formation change</b><span class="nx">Next: Ending pose in 3 counts</span></div>
+          <div class="fm-stage-box" data-revstage></div>
         </div>
-        <div class="seek"><i style="width:42%"></i><b style="left:42%"></b></div>
-        <div class="row muted" style="justify-content:space-between; font-size:16px"><span>01:13</span><span>02:57</span></div>
-        <div class="row" style="gap:10px; margin-top:12px"><span style="font-size:22px">▶</span><span class="chip line" style="font-size:16px">1×</span><span class="chip line" style="font-size:16px">⟲ A–B</span><span class="chip line" style="font-size:16px">♫ Counts</span><span class="chip line" style="font-size:16px">⇆ Mirror</span></div>
-        <div class="note" style="margin-top:18px; font-size:19px"><b>Take 3</b> · <span class="green">✓ 4 fixed from earlier takes</span> · <span class="violet">1 still open</span></div>
-        <div class="row" style="gap:10px; margin-top:16px; font-size:16px"><span class="chip line" style="font-size:16px">▸ At 01:13.4</span><span class="chip" style="font-size:16px">↔ Range</span><span class="muted">Start 01:13.0 › End 01:14.0</span></div>
-        <div class="composer" style="margin-top:12px">@Maya reach all the way out on the arm hit…<span class="violet">|</span></div>
-        <div class="row" style="justify-content:space-between; margin-top:12px"><div class="row" style="gap:10px"><span class="chip line" style="font-size:16px">Everyone ▾</span><span class="chip" style="font-size:16px">✎ Draw</span><span class="chip" style="font-size:16px; background:#173b2d; color:#5fe0a6">● Formation</span></div><span class="btn primary" style="font-size:17px">Add note</span></div>
-        <div class="note" style="margin-top:18px">
-          <div class="violet" style="font-size:16px; font-weight:600">🔒 Private · you and Maya</div>
-          <div class="row" style="margin-top:10px; font-size:18px"><span class="av" style="background:#5b4dea; width:30px; height:30px; font-size:12px">HK</span><b>Hope Kim</b><span class="muted">3h ago</span></div>
-          <div style="font-size:19px; margin-top:8px; line-height:1.4">Your turns are getting so much cleaner. Next: spot earlier on the double.</div>
+        <div class="tb"><b>Take 2</b> · <span class="green">✓ 2 fixed from earlier takes</span> · <span style="color:#f5a524">1 still open</span></div>
+        <div class="nt">
+          <div class="nh"><span class="av" style="background:#13b5ad">D</span><b>Dani</b><span class="m">Dec 4</span><span class="sp"></span><span class="m">•••</span><span class="ck"></span></div>
+          <div class="nb2"><span class="tm">▸ 00:15 <em>4·1</em></span> Leo’s hidden behind Jin on the formation change. Step out half a step.</div>
+          <span class="cat" style="color:#5fe0a6">● Formation ▾</span>
+        </div>
+        <div class="nt sel">
+          <div class="nh"><span class="av" style="background:#5b4dea">H</span><b>Hope</b><span class="m">Dec 4</span><span class="sp"></span><span class="m">•••</span><span class="ck"></span></div>
+          <div class="nb2"><span class="tm on">▸ 00:13 <em>3·6</em></span> @Maya reach all the way out on the arm hit. Match the center’s line.</div>
+          <span class="cat" style="color:#b3abff">● Technique ▾</span>
         </div>
       </div>
-    </div>
+      <div class="addbar"><div class="add"><span>＋ Add a note</span><span class="m">▸ 00:13.4</span></div></div>
+      <div class="home"></div>
+    </div></div>
   </div>
 
-  <!-- ===== Phone 2: compare takes ===== -->
-  <div class="phone" style="left:2210px; top:220px; width:620px; height:940px; background:#f3f4f7; box-shadow: 0 50px 90px rgba(20,23,29,0.25), inset 0 0 0 3px #d8dbe2">
-    <div class="screen" style="background:#f7f8fa; color:#14171d; zoom:1.12">
-      <div style="padding:120px 34px 0">
-        <div style="font-size:34px; font-weight:800"><span class="violet">‹</span> Compare takes</div>
-        <div class="row" style="gap:10px; margin:18px 0"><span class="chip line" style="background:#fff; color:#5d6573; box-shadow: inset 0 0 0 1.5px #dfe2e8">Take 1</span><span class="chip" style="background:#14171d; color:#fff">Take 2</span></div>
-        <div class="light" style="border-radius:22px; padding:20px 22px; box-shadow: inset 0 0 0 1px #e4e7ec">
-          <div style="font-size:19px"><b>Take 2</b> · <span class="green">✓ 2 fixed</span> · <span class="violet">1 still open</span></div>
-          <div class="row" style="margin-top:14px; font-size:18px"><span class="av" style="background:#13b5ad">DC</span><b>Dani Cruz</b><span class="muted">2d ago</span></div>
-          <div class="row" style="gap:8px; margin-top:10px"><span class="chip" style="background:#eef0f4; color:#14171d; font-size:15px">▸ 00:15</span><span class="chip" style="background:#eef0f4; color:#14171d; font-size:15px">4·1</span><span class="tag" style="background:#e3f6ee; color:#0f7a4e">● Formation</span></div>
-          <div style="font-size:20px; margin-top:10px; line-height:1.35">Leo’s hidden behind Jin on the formation change.</div>
-          <div class="row" style="gap:14px; margin-top:12px; padding:10px 12px; border-radius:14px; background:#1b1f27">
-            <div data-thumb style="width:150px"></div>
-            <div style="color:#eef0f4; font-size:15px; line-height:1.4"><b>Formation 4 of 5</b><br /><span class="muted">Formation change · 4·1</span></div>
-          </div>
-          <div class="row" style="margin-top:12px; font-size:18px; gap:10px"><b>Fixed in Take 2?</b><span class="green" style="font-weight:700">Yes</span><span class="muted">·</span><span class="muted">Not yet</span></div>
-        </div>
+  <!-- ===== Phone 2: the Formations screen ===== -->
+  <div class="phone" style="left:2185px; top:150px; width:640px; height:1400px">
+    <div class="screen"><div class="app" style="--k:1.5487; height:881px">
+      <div class="island"></div>
+      <div class="sb">9:41<span class="sbr">▂▄▆ ◔</span></div>
+      <div class="hd"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><b>Spring Showcase</b><span class="sp"></span><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div>
+      <div class="ttl">
+        <div class="crumb"><span class="pill">Formations</span><span>Spring Showcase</span></div>
+        <div class="h1" style="margin-top:4px">Formations</div>
+        <div class="seg"><div><span class="on">Audience view</span><span>Dancer view</span></div><span class="sq">⇄</span></div>
+        <div class="row2" style="justify-content:space-between; margin-top:10px"><span class="tk nb">⤓ Export</span><span class="tk nb">⇪ Share</span></div>
       </div>
-    </div>
-  </div>
-
-  <!-- ===== Formations editor (under phone 2) ===== -->
-  <div class="t dark pad fmwrap" style="left:2210px; top:1190px; width:620px; height:560px">
-    <div class="row" style="justify-content:space-between; font-size:21px"><b>Formation 4 <span class="muted" style="font-weight:500">of 5 · Formation change</span></b><span class="chip" style="font-size:16px; padding:5px 11px">Count 4·1</span></div>
-    <div class="fm-stage-box" data-editor style="margin-top:14px; border-radius:18px"></div>
-    <div class="fmchips" data-chips style="margin-top:14px"></div>
+      <div class="dk" style="padding-top:8px">
+        <div class="hint">Leo is picked. Drag, or use the arrows.</div>
+        <div class="fm-stage-box big" data-phonestage></div>
+        <div class="memo">Front row steps up on 5-6 while the back row splits. Nobody crosses in front of number 1.</div>
+        <div class="ply"><span class="pl" style="width:56px;height:56px"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><div><b>00:15</b><small>Count 4·2</small></div><span class="cb" style="width:44px;height:44px">🎥</span></div>
+        <div class="tools"><span>−½</span><span>+½</span><span>🗑</span><span class="off">↶</span><span class="off">↷</span><em>＋</em></div>
+        <div class="tl" data-timeline></div>
+      </div>
+      <div class="home"></div>
+    </div></div>
   </div>
 
 </div>
@@ -262,11 +350,34 @@
   const scenes = shapes.map((pts, i) => ({ id: `f${i + 1}`, at: times[i], hold: 2, label: labels[i], pos: Object.fromEntries(pts.map(([x, y], k) => [spots[k].id, { x, y }])) }));
   const stage = { half: 4, depth: 5 };
 
-  // The editor: formation 4, number 5 (Leo) picked, the way the Formations screen shows a selected dancer.
-  const ed = createStage(document.querySelector('[data-editor]'), {});
+  // Formations screen: formation 4, number 5 (Leo) picked, as the real screen shows a selected dancer.
+  const ed = createStage(document.querySelector('[data-phonestage]'), {});
   ed.set({ stage, spots, names, me: 'm0', view: 'audience' });
   ed.render(positionsAt(scenes, spots, times[3] + 0.5), { selectedId: 's5' });
-  document.querySelector('[data-chips]').innerHTML = scenes.map((s, i) => `<div class="fmchip${i === 3 ? ' on' : ''}">${thumb(shapes[i].map(([x, y]) => ({ x, y })), colors, { w: 132, h: 80, r: 7, stage, floor: true })}<span>${i + 1} · ${s.label}</span></div>`).join('');
+  // Review screen: the formation pane under the video.
+  const rv = createStage(document.querySelector('[data-revstage]'), { mini: true });
+  rv.set({ stage, spots, names, me: 'm0', view: 'audience' });
+  rv.render(positionsAt(scenes, spots, times[3] + 0.2), {});
+
+  // Timeline: each dancer's lane, in stage order, weaving between the formation cards.
+  {
+    const W = 390, top = 26, cardH = 62, px = (t) => 10 + (t - 12) * 48, rank = (i) => { const o = shapes[i].map(([x], k) => [x, k]).sort((a, b) => a[0] - b[0]); const r = []; o.forEach(([, k], n) => r[k] = n); return r; };
+    const cards = [[2, px(13.49), 76], [3, px(15.94), 122]];
+    const lane = (i, k) => top + 8 + rank(i)[k] * 7;
+    let paths = '';
+    colors.forEach((c, k) => {
+      const [a, b] = cards; const ya = lane(2, k), yb = lane(3, k), y0 = lane(1, k), y9 = lane(4, k);
+      const ax = a[1], bx = b[1], ex = bx + b[2];
+      paths += `<path d="M0 ${y0} C${ax - 40} ${y0} ${ax - 30} ${ya} ${ax} ${ya} L${ax + a[2]} ${ya} C${ax + a[2] + 20} ${ya} ${bx - 20} ${yb} ${bx} ${yb} L${ex} ${yb} C${ex + 30} ${yb} ${ex + 40} ${y9} ${W} ${y9}" fill="none" stroke="${c}" stroke-width="2.2" opacity="0.9"/>`;
+    });
+    const card = ([i, x, w], on) => `<foreignObject x="${x}" y="${top}" width="${w}" height="${cardH}"><div xmlns="http://www.w3.org/1999/xhtml" style="height:100%;box-sizing:border-box;border-radius:9px;padding:5px 7px;background:${on ? '#34316a' : '#2b303a'};box-shadow:inset 0 0 0 ${on ? 2 : 1}px ${on ? '#8b80ff' : '#3b4150'};color:#eef0f4;font:600 11px Inter;overflow:hidden"><b style="font-size:13px">${i + 1}</b> <span style="color:#c8cdd6">${labels[i]}</span><div style="margin-top:3px;width:${Math.min(w - 14, 64)}px">${thumb(shapes[i].map(([x, y]) => ({ x, y })), colors, { w: 64, h: 26, r: 3, stage })}</div></div></foreignObject>`;
+    const ticks = Array.from({ length: 11 }, (_, n) => { const x = 10 + n * 48; return `<line x1="${x}" x2="${x}" y1="${top + cardH + 10}" y2="${top + cardH + (n % 2 ? 14 : 20)}" stroke="#4a505c"/>${n % 2 ? '' : `<text x="${x + 3}" y="${top + cardH + 30}" fill="#8d95a5" font-size="10" font-family="Inter">${Math.floor(n / 2) + 3}</text>`}`; }).join('');
+    const ph = px(16.4);
+    document.querySelector('[data-timeline]').innerHTML = `<svg viewBox="0 0 ${W} 136" width="${W}" height="136" style="display:block;background:#171a21">
+      <rect x="${px(15.4)}" y="4" width="${W}" height="16" fill="#1f232c"/><text x="${px(15.4) + 8}" y="16" fill="#c8cdd6" font-size="11" font-weight="600" font-family="Inter">Chorus</text>
+      ${paths}${card(cards[0], false)}${card(cards[1], true)}${ticks}
+      <line x1="${ph}" x2="${ph}" y1="0" y2="136" stroke="#fff" stroke-width="1.5"/></svg>`;
+  }
 
   // Practice: the mini stage, your dot standing out, and where you go next.
   const mini = createStage(document.querySelector('[data-mini]'), { mini: true });
@@ -274,8 +385,6 @@
   const t = times[1] + 0.6;
   mini.render(positionsAt(scenes, spots, t), { next: { id: 's1', from: scenes[1].pos.s1, to: scenes[2].pos.s1 } });
 
-  // The note's formation, as a thumbnail.
-  document.querySelector('[data-thumb]').innerHTML = thumb(shapes[3].map(([x, y]) => ({ x, y })), colors, { w: 132, h: 80, r: 7, stage, floor: true });
   document.body.dataset.ready = '1';
 </script>
 </body>
