@@ -41,15 +41,7 @@ function setMenu(open) {
 toggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
 $$('a', menu).forEach((a) => a.addEventListener('click', () => setMenu(false)));
 
-const mobileCta = $('[data-mobile-cta]');
-const hero = $('.hero');
-const final = $('#signup');
-window.addEventListener('scroll', () => {
-  nav.classList.toggle('scrolled', window.scrollY > 8);
-  const pastHero = hero.getBoundingClientRect().bottom < 80;
-  const atEnd = final.getBoundingClientRect().top < window.innerHeight;
-  mobileCta.classList.toggle('show', pastHero && !atEnd);
-}, { passive: true });
+window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
 
 // Product modules play their little animation once, when they're mostly on screen.
 const played = new IntersectionObserver((entries) => {

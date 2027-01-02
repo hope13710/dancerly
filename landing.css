@@ -542,7 +542,6 @@ details p { padding: 0 0 18px; color: var(--ink-2); }
 .footer-app { font-weight: 600; color: var(--accent); }
 .copyright { margin-top: 22px; font-size: 12px; }
 
-.mobile-cta { display: none; }
 
 /* ---------- Tablet ---------- */
 @media (max-width: 1020px) {
@@ -562,7 +561,9 @@ details p { padding: 0 0 18px; color: var(--ink-2); }
   .wrap, .wrap.narrow, .nav-inner { width: calc(100% - 32px); }
   .nav-actions { gap: 12px; }
   .nav-actions .btn-sm { padding: 8px 12px; }
-  .menu-btn { display: flex; flex-direction: column; gap: 5px; border: 0; background: none; padding: 8px 2px; cursor: pointer; }
+  /* One sign-up button on phones: the header's. Log in lives in the menu. */
+  .nav-login { display: none; }
+  .menu-btn { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; padding: 0; cursor: pointer; }
   .menu-btn span { width: 20px; height: 1.5px; background: var(--ink); transition: transform 0.25s ease; }
   .nav.menu-open .menu-btn span:first-child { transform: translateY(3.25px) rotate(45deg); }
   .nav.menu-open .menu-btn span:last-child { transform: translateY(-3.25px) rotate(-45deg); }
@@ -596,9 +597,6 @@ details p { padding: 0 0 18px; color: var(--ink-2); }
   .trust-grid { grid-template-columns: 1fr; gap: 18px; }
   .final-card { border-radius: 16px; padding: 56px 20px; }
     .footer-inner { flex-direction: column; align-items: flex-start; }
-  .mobile-cta { display: block; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; transform: translateY(140%); transition: transform 0.35s var(--ease); }
-  .mobile-cta.show { transform: none; }
-  .mobile-cta .btn { box-shadow: 0 2px 8px rgba(20, 23, 29, 0.18); padding: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
