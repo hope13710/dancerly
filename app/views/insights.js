@@ -258,7 +258,7 @@ export async function renderInsights({ projectId: inProject = null, root = null 
     const a = bucketOf(n.created_at); if (buckets[a]) buckets[a].left += 1;
     if (n.status === 'resolved' && n.resolved_at) { const b = bucketOf(n.resolved_at); if (buckets[b]) buckets[b].fixed += 1; }
   }
-  const label = (b) => new Date(b.from).toLocaleDateString(undefined, bucketMs === DAY ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
+  const label = (b) => new Date(b.from).toLocaleDateString('en-US', bucketMs === DAY ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
   const peak = Math.max(1, ...buckets.flatMap((b) => [b.left, b.fixed]));
   const step = peak <= 4 ? 1 : Math.ceil(peak / 4);
   const top = step * Math.ceil(peak / step);
@@ -296,7 +296,7 @@ export async function renderInsights({ projectId: inProject = null, root = null 
     </section>` : ''}
 
     ${areas.length ? `<section class="panel focus-panel">
-      <div class="panel-head"><div><h2>Focus areas</h2><p class="muted">Open now and fixed in this range. Tap one to see its notes.</p></div>
+      <div class="panel-head"><div><h2>Focus areas</h2><p class="muted">Open now and fixed in this range. Pick one to see its notes.</p></div>
         <div class="legend focus-legend"><span><i class="key focus-open"></i>Open</span><span><i class="key focus-fixed"></i>Fixed</span></div></div>
       <div class="focus-list">${areas.map((a) => `<button type="button" class="focus-row" data-sheet="area:${a.key}" style="--cat:${catColor(a.key)}">
         ${catChip(a.key)}
@@ -326,7 +326,7 @@ export async function renderInsights({ projectId: inProject = null, root = null 
     </section>
 
     ${spots.length ? `<section class="panel heat-panel">
-      <div class="panel-head"><div><h2>Where feedback piles up</h2><p class="muted">Each square is a few seconds of the video. Darker means more notes still open. Tap one to jump there.</p></div>
+      <div class="panel-head"><div><h2>Where feedback piles up</h2><p class="muted">Each square is a few seconds of the video. Darker means more notes still open. Pick one to jump there.</p></div>
         <div class="legend"><span><i class="key heat-open"></i>Open</span><span><i class="key heat-fixed"></i>Fixed</span></div></div>
       <div class="heat-list">${spots.slice(0, 3).map(heatRow).join('')}</div>
       ${spots.length > 3 ? `<details class="heat-more"><summary>${`Show ${spots.length - 3} more ${spots.length - 3 === 1 ? 'video' : 'videos'}`}</summary><div class="heat-list">${spots.slice(3).map(heatRow).join('')}</div></details>` : ''}

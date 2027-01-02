@@ -37,7 +37,7 @@ export async function renderProjectOverview(projectId) {
   const goal = p.goal; // picked by the owner, else the next show
   const next = (events || [])[0];
   const clean = (rows || []).filter((r) => r.status === 'clean').length;
-  const when = (iso) => new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const when = (iso) => new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   view.innerHTML = `<section class="page">
     ${projectHead(p, 'overview')}
     ${(pinnedPages || []).map((pg) => { const t = taskCount(pg.body); return `<a class="panel pinned-page" href="/app/p/${projectId}/pages/${pg.id}" data-link>
@@ -60,7 +60,7 @@ export async function renderProjectOverview(projectId) {
     <div class="stats">
       <a class="stat link-stat" href="${practiceHref}" data-link><small>Sections clean</small><b>${choreo && rows?.length ? `${clean}/${rows.length}` : '—'}</b><span>${!choreo ? 'Add the choreo video first' : rows?.length ? 'in Practice' : 'Mark them in Practice'}</span></a>
       <a class="stat link-stat" href="/app/p/${projectId}/notes" data-link><small>Open notes</small><b>${openNotes ?? 0}</b><span>to practice</span></a>
-      <a class="stat link-stat" href="/app/p/${projectId}/requests" data-link><small>Open assignments</small><b>${requests?.length ?? 0}</b><span>${requests?.[0]?.due_at ? `Next due ${new Date(requests[0].due_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'videos asked for'}</span></a>
+      <a class="stat link-stat" href="/app/p/${projectId}/requests" data-link><small>Open assignments</small><b>${requests?.length ?? 0}</b><span>${requests?.[0]?.due_at ? `Next due ${new Date(requests[0].due_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'videos asked for'}</span></a>
       <a class="stat link-stat" href="/app/p/${projectId}/people" data-link><small>People</small><b>${p.members.length}</b><span>on this project</span></a>
     </div>
     <div data-project-insights><div class="ins-embed-head"><h2>How it’s going</h2></div><span class="sk ins-embed-loading" aria-hidden="true"></span></div>

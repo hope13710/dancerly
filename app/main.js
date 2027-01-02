@@ -240,7 +240,21 @@ async function route({ restoreScroll = false } = {}) {
     view.querySelector('[data-retry]')?.addEventListener('click', () => route());
   } finally {
     clearTimeout(timer);
-    if (ticket === routeTicket) view.removeAttribute('aria-busy');
+    if (ticket === routeTicket) { view.removeAttribute('aria-busy'); tabsOverflow(); }
+  }
+}
+
+// A row of tabs wider than the phone: the current tab is scrolled into view, and a fade at the edge says there's more.
+function tabsOverflow() {
+  for (const row of view.querySelectorAll('.tabs.project-tabs')) {
+    const mark = () => {
+      row.classList.toggle('more-left', row.scrollLeft > 2);
+      row.classList.toggle('more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+    };
+    const on = row.querySelector('[aria-current="page"]');
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - 16);
+    mark();
+    if (!row.dataset.overflowWired) { row.dataset.overflowWired = '1'; row.addEventListener('scroll', mark, { passive: true }); addEventListener('resize', mark, { passive: true }); }
   }
 }
 
@@ -567,7 +581,7 @@ function renderLogin() {
         <a class="auth-brand" href="/" aria-label="dancerly home"><img class="brand-logo" src="/logo-wordmark.png" alt="dancerly" width="542" height="128" /></a>
         <div class="seg" role="tablist"><button role="tab" type="button" data-mode="signup" aria-selected="${signup}">Sign up</button><button role="tab" type="button" data-mode="login" aria-selected="${!signup}">Log in</button></div>
         <h1>${sending ? (signup ? 'Sign up to send your note' : 'Log in to send your note') : joining ? (signup ? 'Join the project on dancerly' : 'Log in to join the project') : signup ? 'Create your free account' : 'Welcome back'}</h1>
-        <p class="muted">${sending ? 'Your note is saved. It goes to the project as soon as you log in.' : joining ? (signup ? 'Create your account and you’re in. We’ll confirm your email once.' : 'You’ll go straight into the project.') : signup ? 'Free for you and your whole team. No credit card. We’ll confirm your email once.' : 'Log in with your email and password.'}</p>
+        <p class="muted">${sending ? 'Your note is saved. It goes to the project as soon as you log in.' : joining ? (signup ? 'Create your account and you’re in. We’ll confirm your email once.' : 'You’ll go straight into the project.') : signup ? 'Free for you and your whole team. No credit card. We’ll confirm your email once.' : (GOOGLE_ENABLED ? 'Pick up where you left off.' : 'Log in with your email and password.')}</p>
         ${farewell ? '<p class="form-note" role="status">Your account has been deleted. Thanks for rehearsing with us.</p>' : ''}
         ${notice ? `<p class="form-error" role="alert">${esc(notice)}</p>` : ''}
         ${GOOGLE_ENABLED ? `<button type="button" class="btn google" data-google>${GOOGLE_G} Continue with Google</button><div class="or"><span>or with email</span></div>` : ''}

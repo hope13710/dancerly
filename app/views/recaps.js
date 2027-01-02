@@ -27,7 +27,7 @@ const FRESH_KEY = 'looproom:fresh-recap';
 const SELECT = () => cols('id, project_id, created_by, scope, period, period_start, period_end, video_id, notes_up_to, note_count, content, sources, checked, shared_at, has_private, team, cycle, auto, created_at, projects(title), videos(title), recap_pins(user_id)');
 
 
-const day = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const day = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const periodLabel = (r) => (r.period === 'custom' ? `${day(r.period_start)} – ${day(r.period_end)}` : PERIODS[r.period]);
 const scopeLabel = (r) => (r.team ? 'Team recap' : r.scope === 'me' ? 'Just me' : 'Whole project');
 // Who made it: dancerly (on schedule) or the member who made or updated it.

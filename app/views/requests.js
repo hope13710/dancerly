@@ -21,7 +21,7 @@ export function dueLabel(iso) {
   if (!iso) return 'No due date';
   const d = new Date(iso);
   const ms = d - Date.now();
-  const when = d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const when = d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   if (ms < 0) return `Was due ${when}`;
   if (ms < 864e5) return `Due in ${Math.max(1, Math.round(ms / 36e5))}h · ${when}`;
   return `Due ${when}`;

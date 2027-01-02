@@ -806,12 +806,12 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
   const video2 = $('[data-video2]');
   async function compareOptions() {
     if (r.compare.options) return r.compare.options;
-    const { data: others } = await notChoreo(sb.from('videos').select('id, title, bpm, takes(id, number, storage_path, count_start)')).eq('project_id', projectId).neq('id', videoId).order('created_at', { ascending: false }).limit(50);
+    const { data: others } = await notChoreo(sb.from('videos').select('id, title, bpm, takes(id, number, storage_path, thumb_path, count_start)')).eq('project_id', projectId).neq('id', videoId).order('created_at', { ascending: false }).limit(50);
     const num = (v) => (v === null || v === undefined ? null : Number(v));
-    const own = takes.filter((t) => t.id !== take.id).map((t) => ({ key: t.id, label: `Take ${t.number}`, group: 'this', storage_path: t.storage_path, count_start: num(t.count_start), bpm: r.counts.bpm, take: t }));
+    const own = takes.filter((t) => t.id !== take.id).map((t) => ({ key: t.id, label: `Take ${t.number}`, group: 'this', storage_path: t.storage_path, thumb_path: t.thumb_path, count_start: num(t.count_start), bpm: r.counts.bpm, take: t }));
     const rest = (others || []).filter((v) => v.takes?.length).map((v) => {
       const t = [...v.takes].sort((a, b) => b.number - a.number)[0];
-      return { key: t.id, label: v.takes.length > 1 ? `${v.title} · Take ${t.number}` : v.title, group: 'other', storage_path: t.storage_path, count_start: num(t.count_start), bpm: num(v.bpm) };
+      return { key: t.id, label: v.takes.length > 1 ? `${v.title} · Take ${t.number}` : v.title, group: 'other', storage_path: t.storage_path, thumb_path: t.thumb_path, count_start: num(t.count_start), bpm: num(v.bpm) };
     });
     r.compare.options = [...own, ...rest];
     return r.compare.options;
@@ -829,6 +829,7 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     try { data = { signedUrl: await takeUrl(src.storage_path) }; } catch (error) { return toast(friendlyError(error), 'error'); }
     r.compare.src = src;
     r.compare.url = data.signedUrl;
+    video2.poster = (src.thumb_path && (await thumbUrls([src.thumb_path]).catch(() => ({})))[src.thumb_path]) || '';
     video2.src = data.signedUrl;
     $('[data-compare-label]').textContent = src.label;
     // Same tempo and both have count 1 → line them up count for count.

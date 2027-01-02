@@ -1,6 +1,6 @@
 // First-run guidance: the leader's three-step start, the sample project, a welcome for people who were invited,
 // and one-time tips. Progress lives on the profile (profiles.onboarding) so it follows people across devices.
-import { sb, $, $$, esc, toast, friendlyError, dialog, schema, projectMark, notChoreo } from './client.js';
+import { sb, $, $$, esc, toast, friendlyError, dialog, actionSheet, schema, projectMark, notChoreo } from './client.js';
 import { ctx } from './ctx.js';
 import { createVideo } from './views/project.js';
 import { chooseChoreo } from './views/practice.js';
@@ -183,6 +183,15 @@ window.addEventListener('take-uploaded', (event) => {
 
 document.addEventListener('click', (event) => {
   if (event.target.closest('[data-reset-sample]')) return resetSampleAsk();
+  // Deleting the sample sits behind ⋯, away from Upload video.
+  const more = event.target.closest('[data-sample-more]');
+  if (more) {
+    const id = location.pathname.match(/^\/app\/p\/([0-9a-f-]{36})/)?.[1];
+    return actionSheet({ title: 'Sample project', anchor: more, actions: [
+      { value: 'reset', icon: 'loop', label: 'Reset the sample', hint: 'Back to how it started' },
+      { value: 'delete', label: 'Delete sample', hint: 'You can open a fresh one from Projects', danger: true },
+    ] }).then((pick) => (pick === 'reset' ? resetSampleAsk() : pick === 'delete' && id ? deleteSample(id) : null));
+  }
   const el = event.target.closest('[data-open-sample], [data-delete-sample], [data-sample-own]');
   if (!el) return;
   if (el.matches('[data-open-sample]')) return openSample({ from: el.dataset.openSample || 'link' });

@@ -112,9 +112,9 @@ export async function detectTempo(source) {
 
 // ---------- A video that follows the formations' clock ----------
 // kind 'video': a file (url), muted, nudged to stay in step; kind 'youtube': an embed, muted, moved when it drifts.
-export function createFollower(host, { kind, url = null, id = null, youtubePlayer = null, onError = null }) {
+export function createFollower(host, { kind, url = null, id = null, youtubePlayer = null, onError = null, poster = null }) {
   if (kind === 'video') {
-    host.innerHTML = `<video class="practice-video" playsinline muted preload="auto" crossorigin="anonymous" src="${url}"></video>`;
+    host.innerHTML = `<video class="practice-video" playsinline muted preload="auto" crossorigin="anonymous" ${poster ? `poster="${poster}"` : ''} src="${url}"></video>`;
     const v = host.querySelector('video');
     v.addEventListener('error', () => onError?.());
     return {

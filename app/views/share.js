@@ -87,7 +87,7 @@ async function openShare({ kind, videoId = null, projectId = null, title = '', i
           ${schema.joinRequests ? `<label class="check-row"><input type="checkbox" data-share-requests ${link.allow_requests !== false ? 'checked' : ''} ${canEdit && supportsSettings ? '' : 'disabled'} /> <span><b>Let people ask to join</b><small>They send a request, and you approve it in People. Nothing is shared until you do.</small></span></label>` : ''}
           <label class="field share-expiry"><span>Link expires</span><select data-share-expiry ${canEdit && supportsSettings ? '' : 'disabled'}>
             <option value="never" ${expiryValue() === 'never' ? 'selected' : ''}>Never expires</option>
-            ${expiryValue() === 'custom' ? `<option value="custom" selected>${`On ${new Date(link.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}</option>` : ''}
+            ${expiryValue() === 'custom' ? `<option value="custom" selected>${`On ${new Date(link.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}</option>` : ''}
             <option value="7">In 7 days</option>
             <option value="30">In 30 days</option>
           </select></label>
@@ -165,7 +165,7 @@ export async function renderShared(token) {
   const topLabel = signedIn ? 'Open dancerly' : 'What’s dancerly?';
   view.innerHTML = `<section class="page guest">
     <div class="guest-bar"><a class="guest-brand" href="/?ref=share" aria-label="dancerly home"><img class="brand-logo" src="/logo-wordmark.png" alt="dancerly" width="542" height="128" /></a><span class="spacer"></span><a class="btn small ${signedIn ? 'primary' : 'ghost guest-what'}" href="${topHref}" data-guest-cta="top">${topLabel}</a></div>
-    <header class="page-head"><div><p class="eyebrow">Shared with you · ${esc(data.project)}</p><h1>${esc(data.title)}</h1><p class="muted sub">Take ${data.take}${data.expires_at ? ` · link expires ${new Date(data.expires_at).toLocaleDateString()}` : ''}</p></div></header>
+    <header class="page-head"><div><p class="eyebrow">Shared with you · ${esc(data.project)}</p><h1>${esc(data.title)}</h1><p class="muted sub">Take ${data.take}${data.expires_at ? ` · link expires ${new Date(data.expires_at).toLocaleDateString('en-US')}` : ''}</p></div></header>
     <div class="guest-layout">
       <div class="guest-main">
       <div class="guest-player" data-gplayer><video class="guest-video" src="${esc(`${data.url}#t=0.001`)}" playsinline preload="metadata" controlslist="nodownload" disablepictureinpicture data-video></video><span class="guest-mirror-badge" aria-hidden="true">${ic('mirror')}Mirrored</span><button type="button" class="guest-big-play" data-gplay aria-label="Play or pause (Space)">${ic('play', 'solo')}</button><svg class="sketch-layer" data-sketch-layer aria-hidden="true"></svg><span class="count-badge" data-count-badge hidden></span>
@@ -176,7 +176,7 @@ export async function renderShared(token) {
       </div>
       ${data.allow_requests ? '<div data-guest-ask></div>' : ''}
       </div>
-      ${data.notes.length ? `<aside class="panel guest-notes"><div class="panel-head"><div><h2>Notes</h2><p class="muted">Tap a time to jump there.</p></div></div>
+      ${data.notes.length ? `<aside class="panel guest-notes"><div class="panel-head"><div><h2>Notes</h2><p class="muted">Pick a time to jump there.</p></div></div>
         <ul>${data.notes.map((n) => `<li><button class="time-chip light" data-seek="${n.t_start}">${ic(n.t_end === null ? 'at' : 'range')}${n.t_end === null ? fmt(n.t_start) : `${fmt(n.t_start)}–${fmt(n.t_end)}`}</button><div><p>${esc(n.body)}</p><small>${esc(n.author)}${n.status === 'resolved' ? ' · fixed' : ''}${n.sketch ? ' · sketch' : ''}</small></div></li>`).join('')}</ul></aside>` : ''}
     </div>
     ${signedIn ? '' : `<aside class="guest-cta">

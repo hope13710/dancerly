@@ -11598,3 +11598,20 @@ main h2 { letter-spacing: var(--tracking-title); }
 /* Error: a field that's wrong gets the danger line, and its hint becomes the reason and the fix. */
 :where(.field, .dialog-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea)[aria-invalid="true"] { border-color: var(--color-danger-fg); }
 :where(.field, .dialog-card):has([aria-invalid="true"]) small { color: var(--color-danger-text); }
+
+/* A setting's explanation is the point of the setting: it wraps instead of trailing off. */
+.toggle-row .row-meta { white-space: normal; overflow: visible; line-height: var(--line-height-snug); }
+/* Tabs that don't fit on a phone: a soft edge on the side that has more. A mask would hide the More sheet, so
+   the fade is a sticky layer at each end of the row. */
+@media (max-width: 600px) {
+  .tabs.project-tabs.more-right::after, .tabs.project-tabs.more-left::before {
+    content: "";
+    position: sticky;
+    flex: none;
+    width: var(--space-32);
+    margin-bottom: 1px;
+    pointer-events: none;
+  }
+  .tabs.project-tabs.more-right::after { right: 0; margin-left: calc(-1 * var(--space-32)); background: linear-gradient(90deg, transparent, var(--color-bg) 85%); }
+  .tabs.project-tabs.more-left::before { left: 0; margin-right: calc(-1 * var(--space-32)); background: linear-gradient(270deg, transparent, var(--color-bg) 85%); order: -1; }
+}

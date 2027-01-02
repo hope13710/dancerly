@@ -16,6 +16,7 @@ import { loadPlan } from '../formation-mini.js';
 import { mediaOf, countsFor, uploadMusic, detectTempo, createFollower, MUSIC_TYPES } from '../formation-media.js';
 import { tapTempo } from '../counts.js';
 import { offsetByMusic } from '../compare.js';
+import { posterFor } from '../thumbs.js';
 
 const VIEW_KEY = 'looproom:formations-view';
 const VIDEO_KEY = 'looproom:formations-video';
@@ -246,10 +247,14 @@ export async function renderFormations(projectId, guest = null) {
     if (media.ref.kind !== 'video') return Promise.resolve(null);
     if (guest) return Promise.resolve(media.ref.url || null);
     return urlFor(`v:${media.ref.video_id}`, async () => {
-      const { data } = await sb.from('takes').select('storage_path').eq('video_id', media.ref.video_id).is('deleted_at', null).order('number', { ascending: false }).limit(1).maybeSingle();
+      const { data } = await sb.from('takes').select('storage_path, thumb_path').eq('video_id', media.ref.video_id).is('deleted_at', null).order('number', { ascending: false }).limit(1).maybeSingle();
+      refThumbs.set(media.ref.video_id, data?.thumb_path || null);
       return data ? takeUrl(data.storage_path) : null;
     });
   };
+  const refThumbs = new Map();
+  // The still shown before a video plays (the choreo's, or the other video's).
+  const posterNow = async (ofRef) => (guest ? null : posterFor(ofRef && media.ref.kind === 'video' ? refThumbs.get(media.ref.video_id) : choreo?.take?.thumb_path));
   // The file the formations' time comes from, for lining a video up by the music (a YouTube video has no file here).
   const clockFileUrl = () => (media.clock === 'choreo' ? choreoUrl() : media.clock === 'music' ? musicUrl() : Promise.resolve(null));
   // The video beside the stage, as a file, when it is one.
@@ -272,7 +277,7 @@ export async function renderFormations(projectId, guest = null) {
         const host = refOnClock() ? box : hidden;
         const url = await choreoUrl();
         if (id !== setupId) return;
-        player = choreo.kind === 'file' ? (url ? filePlayer(host, url) : null) : youtubePlayer(host, choreo.id, () => problem('The choreo video can’t play here. The formations still do.'));
+        player = choreo.kind === 'file' ? (url ? filePlayer(host, url, host === box ? await posterNow(false) : null) : null) : youtubePlayer(host, choreo.id, () => problem('The choreo video can’t play here. The formations still do.'));
       } else if (media.clock === 'music') {
         const url = await musicUrl();
         if (id !== setupId) return;
@@ -285,7 +290,7 @@ export async function renderFormations(projectId, guest = null) {
         } else {
           const url = await refFileUrl();
           if (id !== setupId) return;
-          if (url) follower = createFollower(box, { kind: 'video', url, onError: offErr });
+          if (url) follower = createFollower(box, { kind: 'video', url, onError: offErr, poster: await posterNow(true) });
           else problem(media.ref.kind === 'video' ? 'This video isn’t in the project anymore. Pick another one in Music.' : 'The video can’t play here.');
         }
       }
@@ -386,9 +391,9 @@ export async function renderFormations(projectId, guest = null) {
     const t = now();
     if (!canEdit && mine && move) text = `You’re number ${mine.number}. Next ${untilWords(t, move.leaveAt, counts)}: ${moveWords(move.from, move.to)}.`;
     else if (isPlaying()) text = '';
-    else if (!canEdit) text = mine ? `You’re number ${mine.number}. ${stageView === 'dancer' ? 'Left and right are as you face the audience.' : 'Switch to Dancer view to see it as you face the audience.'}` : 'Tap Play to watch the formations move.';
+    else if (!canEdit) text = mine ? `You’re number ${mine.number}. ${stageView === 'dancer' ? 'Left and right are as you face the audience.' : 'Switch to Dancer view to see it as you face the audience.'}` : 'Press Play to watch the formations move.';
     else if (list.length === 1) text = 'Add a second formation to watch everyone move.';
-    else if (!holding) text = `On the way to formation ${Math.min(list.length, n + 1)}. Tap a dancer to change formation ${n}.`;
+    else if (!holding) text = `On the way to formation ${Math.min(list.length, n + 1)}. Pick a dancer to change formation ${n}.`;
     else if (close) text = `${close} dancers are standing too close to each other.`;
     else if (spot) text = `${spotLabel(spot, names)} is picked. Drag, or use the arrows.`;
     else text = n > 1 ? `Formation ${n}. Faint dots show formation ${n - 1}.` : `Formation ${n}. Drag dancers, or pick a shape.`;
