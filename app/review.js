@@ -883,6 +883,13 @@ export async function mountReview({ projectId, videoId, me, view, navigate, setC
     placeSketchLayer();
   }
   const toggleCompare = () => (r.compare.on ? closeCompare() : openCompare());
+  // Side by side, each pane takes the videos' own shape (the narrower of the two, no taller than 9:10), so landscape
+  // takes sit without black bands above and below and phone-shot ones keep their height.
+  const fitPair = () => {
+    const shapes = [videoEl, video2].map((v) => (v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 0)).filter(Boolean);
+    if (shapes.length) $('[data-pair]').style.setProperty('--pair-ar', String(Math.max(0.9, Math.min(...shapes))));
+  };
+  [videoEl, video2].forEach((v) => v.addEventListener('loadedmetadata', fitPair));
 
   // ---------- Formations beside the take ----------
   const fmPane = $('[data-fm-pane]');

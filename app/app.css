@@ -11701,3 +11701,53 @@ main h2 { letter-spacing: var(--tracking-title); }
 /* QA3: the project in "Invite people to …" reads as a dropdown (a bordered field with a chevron), not as a title. */
 .invite-project { border: 1px solid var(--color-border-strong, var(--color-border)); background: var(--color-bg); padding: var(--space-2) var(--space-8); }
 .invite-project .ic { opacity: 1; }
+
+/* ===== Spacing pass: the player, controls and dialogs on the tokens' 4/8 scale ===== */
+/* Take, Practice and Formations: the same 16px inside both columns and between them. */
+@media (min-width: 901px) {
+  .review-layout { column-gap: var(--player-column-gap); }
+  .review-layout > .player-col, .review-layout > .notes-col { padding: var(--player-pad); }
+}
+/* The list keeps its top padding (room for the first note's floating toolbar), so it drops the margin above it. */
+@media (hover: hover) and (min-width: 901px) {
+  .note-list { margin-top: 0; }
+}
+/* Computers: player and page controls at least 36px tall (phones already get 44px). */
+@media (min-width: 601px) and (pointer: fine) {
+  .player-col .controls .toggle-btn, .player-col .controls .speed-wrap > button, .player-col .controls > button:not([data-play]) { min-height: var(--control-sm); }
+  .player-col .controls .theater-btn, .player-col .controls .full-btn { min-width: var(--control-md); min-height: var(--control-md); }
+  .side-nav a, .side-projects a { min-height: var(--control-md); }
+  .tabs a { min-height: var(--control-sm); }
+  .seg a { display: inline-flex; align-items: center; min-height: var(--control-sm); }
+  .cal-nav .btn.small { min-width: var(--control-md); min-height: var(--control-md); }
+}
+/* Practice: section rows never run wider than the list, and the list's end clears the Add button. */
+.sec-row { width: 100%; min-width: 0; }
+.sec-list { padding-bottom: var(--space-8); scroll-padding-bottom: 56px; }
+/* Formations: the same gaps as the landing demo, and the video lines up with the stage's top. */
+.fm-controls { gap: var(--space-8); }
+.fm-edit-group { gap: var(--space-8); }
+@media (min-width: 1180px) { .fm-view.has-video { align-items: start; } }
+@media (max-width: 600px) {
+  .fm-edit-group > button:not(.btn), .fm-add { min-width: var(--touch-min); min-height: var(--touch-min); }
+  .fm-edit-group { gap: var(--space-4); }
+}
+/* Compare: panes take the videos' shape (review.js sets --pair-ar); phones keep both videos short enough that the
+   controls and the compare bar stay on the first screen, with the bar on one scrolling line. */
+.player-pair.comparing { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.player-pair.comparing .player { aspect-ratio: var(--pair-ar, 9 / 10); min-width: 0; min-height: 0; }
+@media (max-width: 720px) {
+  .player-pair.comparing { grid-template-columns: minmax(0, 1fr); }
+  .player-pair.comparing .player { aspect-ratio: auto; height: 180px; }
+  .compare-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .compare-bar::-webkit-scrollbar { display: none; }
+  .compare-bar > * { flex: none; }
+  .compare-bar button, .compare-bar select { min-height: var(--touch-min); }
+  .compare-bar button.ghost { min-width: var(--touch-min); }
+}
+/* Search: the last result scrolls clear of the list's edge; on phones the dialog sits 16px from the top. */
+.palette-list { padding-bottom: var(--palette-list-pad-b); }
+@media (max-width: 600px) { .dialog.palette { margin-top: var(--space-16); } }
+/* Settings: panels pad the same top and bottom; project settings use a little more of the width. */
+.panel { padding-bottom: var(--pad-card); }
+.settings-stack { max-width: 800px; }
