@@ -147,7 +147,7 @@
   .app .cat { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 14px; font-size: 12px; font-weight: 600; box-shadow: inset 0 0 0 1px #343a46; }
   .app .addbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 30px; background: #14171d; border-top: 1px solid #262b35; }
   .app .add { display: flex; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: #1f232c; color: #eef0f4; box-shadow: inset 0 0 0 1px #343a46; font-size: 15px; }
-  .app .home { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 5px; background: rgba(255,255,255,0.85); }
+  .app .home { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 5px; background: rgba(255,255,255,0.85); z-index: 2; }
   .app .hint { text-align: center; font-size: 12.5px; color: #8d95a5; margin-bottom: 6px; }
   .app .memo { margin-top: 10px; padding: 10px 12px; border-left: 3px solid #8b80ff; border-radius: 6px 12px 12px 6px; background: #1f232c; font-size: 13.5px; line-height: 1.4; }
   .app .ply { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
@@ -264,67 +264,22 @@
     </div>
   </div>
 
-  <!-- ===== Phone 1: the review screen, drawn at the app's phone size (390 wide) and scaled ===== -->
+  <!-- ===== Phone 1: the review screen, shot from the app at phone size (390 wide) ===== -->
   <div class="phone" style="left:1440px; top:60px; width:710px; height:1480px">
     <div class="screen"><div class="app" style="--k:1.7282; height:835px">
       <div class="island"></div>
       <div class="sb">9:41<span class="sbr">▂▄▆ ◔</span></div>
-      <div class="hd"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><b>Spring Showcase</b><span class="sp"></span><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div>
-      <div class="ttl">
-        <div class="h1">Chorus — full out</div>
-        <div class="row2"><span class="tk">Take 1</span><span class="tk on">Take 2</span><span class="tk nb">＋ New take</span><span class="sp"></span><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></div>
-      </div>
-      <div class="vid">
-        <img src="/samples/hero.jpg" alt="" />
-        <svg viewBox="0 0 390 219" style="position:absolute; inset:0; width:100%; height:100%"><ellipse cx="142" cy="58" rx="24" ry="20" fill="none" stroke="#f5c400" stroke-width="3.5"/><path d="M114 64 C96 62 82 66 68 70 M68 70 L78 62 M68 70 L78 77" fill="none" stroke="#ef4135" stroke-width="3.5" stroke-linecap="round"/></svg>
-        <span class="tc">00:13.4</span>
-        <span class="eight"><small>Eight 3</small>6</span>
-        <div class="dtb"><span>✎</span><span>↗</span><span>○</span><i></i><b style="background:#f5c400"></b><b class="on" style="background:#ef4135"></b><b style="background:#4fc3f7"></b><b style="background:#fff"></b><i></i><em>Done</em></div>
-      </div>
-      <div class="dk">
-        <div class="sk"><span>00:13</span><div class="tr"><i style="width:45%"></i><u style="left:20%"></u><u style="left:43%"></u><u style="left:52%"></u><u style="left:70%"></u><b style="left:45%"></b></div><span>00:30</span></div>
-        <div class="ctl"><span class="pl"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="cb">🔈</span><span class="cb">1×</span><span class="cb">⟲</span><span class="cb">♫</span><span class="cb on">⛶</span><span class="cb">⇆</span></div>
-        <div class="fmp">
-          <div class="fmt"><span class="m" style="font-size:11px; font-weight:700; letter-spacing:.06em">FORMATION</span><b>4 of 5 · Formation change</b><span class="nx">Next: Ending pose in 3 counts</span></div>
-          <div class="fm-stage-box" data-revstage></div>
-        </div>
-        <div class="tb"><b>Take 2</b> · <span class="green">✓ 2 fixed from earlier takes</span> · <span style="color:#f5a524">1 still open</span></div>
-        <div class="nt">
-          <div class="nh"><span class="av" style="background:#13b5ad">D</span><b>Dani</b><span class="m">Dec 4</span><span class="sp"></span><span class="m">•••</span><span class="ck"></span></div>
-          <div class="nb2"><span class="tm">▸ 00:15 <em>4·1</em></span> Leo’s hidden behind Jin on the formation change. Step out half a step.</div>
-          <span class="cat" style="color:#5fe0a6">● Formation ▾</span>
-        </div>
-        <div class="nt sel">
-          <div class="nh"><span class="av" style="background:#5b4dea">H</span><b>Hope</b><span class="m">Dec 4</span><span class="sp"></span><span class="m">•••</span><span class="ck"></span></div>
-          <div class="nb2"><span class="tm on">▸ 00:13 <em>3·6</em></span> @Maya reach all the way out on the arm hit. Match the center’s line.</div>
-          <span class="cat" style="color:#b3abff">● Technique ▾</span>
-        </div>
-      </div>
-      <div class="addbar"><div class="add"><span>＋ Add a note</span><span class="m">▸ 00:13.4</span></div></div>
+      <img src="/tools/collage/screen-review.png" alt="" style="display:block; width:390px" />
       <div class="home"></div>
     </div></div>
   </div>
 
-  <!-- ===== Phone 2: the Formations screen ===== -->
+  <!-- ===== Phone 2: the Formations screen, shot from the app ===== -->
   <div class="phone" style="left:2185px; top:150px; width:640px; height:1400px">
     <div class="screen"><div class="app" style="--k:1.5487; height:881px">
       <div class="island"></div>
       <div class="sb">9:41<span class="sbr">▂▄▆ ◔</span></div>
-      <div class="hd"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><b>Spring Showcase</b><span class="sp"></span><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div>
-      <div class="ttl">
-        <div class="crumb"><span class="pill">Formations</span><span>Spring Showcase</span></div>
-        <div class="h1" style="margin-top:4px">Formations</div>
-        <div class="seg"><div><span class="on">Audience view</span><span>Dancer view</span></div><span class="sq">⇄</span></div>
-        <div class="row2" style="justify-content:space-between; margin-top:10px"><span class="tk nb">⤓ Export</span><span class="tk nb">⇪ Share</span></div>
-      </div>
-      <div class="dk" style="padding-top:8px">
-        <div class="hint">Leo is picked. Drag, or use the arrows.</div>
-        <div class="fm-stage-box big" data-phonestage></div>
-        <div class="memo">Front row steps up on 5-6 while the back row splits. Nobody crosses in front of number 1.</div>
-        <div class="ply"><span class="pl" style="width:56px;height:56px"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><div><b>00:15</b><small>Count 4·2</small></div><span class="cb" style="width:44px;height:44px">🎥</span></div>
-        <div class="tools"><span>−½</span><span>+½</span><span>🗑</span><span class="off">↶</span><span class="off">↷</span><em>＋</em></div>
-        <div class="tl" data-timeline></div>
-      </div>
+      <img src="/tools/collage/screen-formations.png" alt="" style="display:block; width:390px" />
       <div class="home"></div>
     </div></div>
   </div>
@@ -349,35 +304,6 @@
   const times = [1.25, 7.37, 13.49, 15.94, 28.19];
   const scenes = shapes.map((pts, i) => ({ id: `f${i + 1}`, at: times[i], hold: 2, label: labels[i], pos: Object.fromEntries(pts.map(([x, y], k) => [spots[k].id, { x, y }])) }));
   const stage = { half: 4, depth: 5 };
-
-  // Formations screen: formation 4, number 5 (Leo) picked, as the real screen shows a selected dancer.
-  const ed = createStage(document.querySelector('[data-phonestage]'), {});
-  ed.set({ stage, spots, names, me: 'm0', view: 'audience' });
-  ed.render(positionsAt(scenes, spots, times[3] + 0.5), { selectedId: 's5' });
-  // Review screen: the formation pane under the video.
-  const rv = createStage(document.querySelector('[data-revstage]'), { mini: true });
-  rv.set({ stage, spots, names, me: 'm0', view: 'audience' });
-  rv.render(positionsAt(scenes, spots, times[3] + 0.2), {});
-
-  // Timeline: each dancer's lane, in stage order, weaving between the formation cards.
-  {
-    const W = 390, top = 26, cardH = 62, px = (t) => 10 + (t - 12) * 48, rank = (i) => { const o = shapes[i].map(([x], k) => [x, k]).sort((a, b) => a[0] - b[0]); const r = []; o.forEach(([, k], n) => r[k] = n); return r; };
-    const cards = [[2, px(13.49), 76], [3, px(15.94), 122]];
-    const lane = (i, k) => top + 8 + rank(i)[k] * 7;
-    let paths = '';
-    colors.forEach((c, k) => {
-      const [a, b] = cards; const ya = lane(2, k), yb = lane(3, k), y0 = lane(1, k), y9 = lane(4, k);
-      const ax = a[1], bx = b[1], ex = bx + b[2];
-      paths += `<path d="M0 ${y0} C${ax - 40} ${y0} ${ax - 30} ${ya} ${ax} ${ya} L${ax + a[2]} ${ya} C${ax + a[2] + 20} ${ya} ${bx - 20} ${yb} ${bx} ${yb} L${ex} ${yb} C${ex + 30} ${yb} ${ex + 40} ${y9} ${W} ${y9}" fill="none" stroke="${c}" stroke-width="2.2" opacity="0.9"/>`;
-    });
-    const card = ([i, x, w], on) => `<foreignObject x="${x}" y="${top}" width="${w}" height="${cardH}"><div xmlns="http://www.w3.org/1999/xhtml" style="height:100%;box-sizing:border-box;border-radius:9px;padding:5px 7px;background:${on ? '#34316a' : '#2b303a'};box-shadow:inset 0 0 0 ${on ? 2 : 1}px ${on ? '#8b80ff' : '#3b4150'};color:#eef0f4;font:600 11px Inter;overflow:hidden"><b style="font-size:13px">${i + 1}</b> <span style="color:#c8cdd6">${labels[i]}</span><div style="margin-top:3px;width:${Math.min(w - 14, 64)}px">${thumb(shapes[i].map(([x, y]) => ({ x, y })), colors, { w: 64, h: 26, r: 3, stage })}</div></div></foreignObject>`;
-    const ticks = Array.from({ length: 11 }, (_, n) => { const x = 10 + n * 48; return `<line x1="${x}" x2="${x}" y1="${top + cardH + 10}" y2="${top + cardH + (n % 2 ? 14 : 20)}" stroke="#4a505c"/>${n % 2 ? '' : `<text x="${x + 3}" y="${top + cardH + 30}" fill="#8d95a5" font-size="10" font-family="Inter">${Math.floor(n / 2) + 3}</text>`}`; }).join('');
-    const ph = px(16.4);
-    document.querySelector('[data-timeline]').innerHTML = `<svg viewBox="0 0 ${W} 136" width="${W}" height="136" style="display:block;background:#171a21">
-      <rect x="${px(15.4)}" y="4" width="${W}" height="16" fill="#1f232c"/><text x="${px(15.4) + 8}" y="16" fill="#c8cdd6" font-size="11" font-weight="600" font-family="Inter">Chorus</text>
-      ${paths}${card(cards[0], false)}${card(cards[1], true)}${ticks}
-      <line x1="${ph}" x2="${ph}" y1="0" y2="136" stroke="#fff" stroke-width="1.5"/></svg>`;
-  }
 
   // Practice: the mini stage, your dot standing out, and where you go next.
   const mini = createStage(document.querySelector('[data-mini]'), { mini: true });
