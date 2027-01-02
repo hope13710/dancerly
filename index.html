@@ -33,6 +33,8 @@
     <!-- Fonts are served from dancerly itself (no third-party requests). -->
     <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-400-normal.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-opsz-normal.woff2" crossorigin />
+    <!-- Signed in on this device? Decided before the first paint, so the buttons don't flip from Start free to Open dancerly. -->
+    <script>try { var t = JSON.parse(localStorage.getItem('sb-egkwjdwfzuslyrhuzkmq-auth-token') || 'null'); if (t && t.refresh_token) document.documentElement.classList.add('signed-in'); } catch (e) {}</script>
     <link rel="stylesheet" href="/app/tokens.css" />
     <link rel="stylesheet" href="/landing.css" />
     <link rel="stylesheet" href="/landing-fm.css" />
@@ -63,8 +65,9 @@
           <a href="#pricing">Pricing</a>
         </nav>
         <div class="nav-actions">
-          <a class="nav-login" href="/app/login" data-cta="header_login" data-auth-login>Log in</a>
-          <a class="btn btn-dark btn-sm nav-cta" href="/app/login?mode=signup" data-cta="header" data-auth-primary>Start free</a>
+          <a class="nav-login out-only" href="/app/login" data-cta="header_login">Log in</a>
+          <a class="btn btn-dark btn-sm nav-cta out-only" href="/app/login?mode=signup" data-cta="header">Start free</a>
+          <a class="btn btn-dark btn-sm nav-cta in-only" href="/app" data-cta="header_open_app">Open dancerly</a>
           <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu" data-menu-toggle><span></span><span></span></button>
         </div>
       </div>
@@ -76,8 +79,9 @@
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
         <div class="menu-auth">
-          <a class="btn btn-line" href="/app/login" data-cta="menu_login" data-auth-login>Log in</a>
-          <a class="btn btn-dark" href="/app/login?mode=signup" data-cta="menu_signup" data-auth-primary>Start free</a>
+          <a class="btn btn-line out-only" href="/app/login" data-cta="menu_login">Log in</a>
+          <a class="btn btn-dark out-only" href="/app/login?mode=signup" data-cta="menu_signup">Start free</a>
+          <a class="btn btn-dark in-only" href="/app" data-cta="menu_open_app">Open dancerly</a>
         </div>
       </div>
     </header>
@@ -89,12 +93,17 @@
           <h1 class="eyebrow">The rehearsal workspace for dance teams</h1>
           <p class="hero-title">From first take<br />to stage.</p>
           <p class="lede">Rehearsal video, formations, notes on the exact count, and <span class="nowrap">take-by-take</span> progress, all in one place for your team.</p>
-          <div class="hero-cta">
-            <a class="btn btn-accent btn-lg" href="/app/login?mode=signup" data-cta="hero_primary" data-hero-cta>Start free, no card needed</a>
+          <div class="hero-cta" data-hero-cta>
+            <a class="btn btn-accent btn-lg out-only" href="/app/login?mode=signup" data-cta="hero_primary">Start free, no card needed</a>
+            <a class="btn btn-accent btn-lg in-only" href="/app" data-cta="hero_open_app">Open dancerly</a>
           </div>
-          <ul class="hero-ticks">
+          <ul class="hero-ticks out-only">
             <li>Nothing to download</li>
             <li>Free for your whole team</li>
+          </ul>
+          <ul class="hero-ticks in-only">
+            <li>Welcome back</li>
+            <li>Jump into your workspace</li>
           </ul>
         </div>
 
@@ -433,8 +442,9 @@
         <div class="final-card">
           <img class="final-icon" src="/logo.svg" alt="" width="72" height="72" />
           <h2>Make the next take<br />the one that lands.</h2>
-          <p>Free for your whole team. Setup takes under a minute.</p>
-          <div class="hero-cta"><a class="btn btn-accent btn-lg" href="/app/login?mode=signup" data-cta="signup">Start free</a></div>
+          <p class="out-only">Free for your whole team. Setup takes under a minute.</p>
+          <p class="in-only">Pick up where your team left off.</p>
+          <div class="hero-cta"><a class="btn btn-accent btn-lg out-only" href="/app/login?mode=signup" data-cta="signup">Start free</a><a class="btn btn-accent btn-lg in-only" href="/app" data-cta="final_open_app">Open dancerly</a></div>
         </div>
       </section>
     </main>

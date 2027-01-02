@@ -21,9 +21,10 @@ function signedIn() {
     return false;
   }
 }
+// The header, hero and closing buttons switch by CSS (html.signed-in, set in <head>); the footer links switch here.
 if (signedIn()) {
+  document.documentElement.classList.add('signed-in');
   $$('[data-auth-login]').forEach((a) => { a.textContent = 'Log out'; a.href = '/app/logout'; a.dataset.cta = 'logout'; });
-  $$('[data-auth-primary]').forEach((a) => { a.textContent = 'Open dancerly'; a.href = '/app'; a.dataset.cta = 'open_app'; });
   const footerApp = $('[data-footer-app]');
   if (footerApp) { footerApp.textContent = 'Open dancerly'; footerApp.href = '/app'; }
 }
@@ -60,9 +61,9 @@ document.addEventListener('keydown', (e) => { if (menuOpen() && SCROLL_KEYS.has(
 window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
 
 // The header's Start free stays out of the way while the hero's own button is on screen, and fades in once you've
-// scrolled past it. Signed in, it's Open dancerly (the hero says Start free), so it shows from the start.
+// scrolled past it (signed in or not: the hero offers the same button).
 const heroCta = $('[data-hero-cta]');
-if (signedIn() || !heroCta || !('IntersectionObserver' in window)) nav.classList.add('cta-on');
+if (!heroCta || !('IntersectionObserver' in window)) nav.classList.add('cta-on');
 else new IntersectionObserver(([e]) => nav.classList.toggle('cta-on', !e.isIntersecting && e.boundingClientRect.top < 0)).observe(heroCta);
 
 // Product modules play their little animation once, when they're mostly on screen.
