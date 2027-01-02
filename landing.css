@@ -221,8 +221,13 @@ h3 { font-size: 20px; line-height: 1.3; letter-spacing: -0.02em; font-weight: 60
    screens the app's dark avatar (slate with violet initials). */
 .av { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 9px; font-weight: 700; font-style: normal; flex: none; background: var(--color-accent-soft); color: var(--color-accent-text); }
 .av.more { background: var(--color-neutral-75); color: var(--muted); }
-.app-window .av, .mod .av, .prac-win .av, .takes-win .av { background: rgb(43, 48, 57); color: rgb(196, 197, 255); }
-.mention-menu .av, .mod-request .av, .mod-cal .av, .mod-recap .av, .mod-ins .av, .page-strip .av { background: var(--color-accent-soft); color: var(--color-accent-text); }
+/* A colour per person, so the team reads as real people */
+.av.av-a, .av.av-b, .av.av-c, .av.av-d, .av.av-e { color: var(--color-neutral-0); }
+.av.av-a { background: var(--color-violet-500); }
+.av.av-b { background: #0d9488; }
+.av.av-c { background: #db2777; }
+.av.av-d { background: var(--color-red-600); }
+.av.av-e { background: #d97706; }
 .reply { display: flex; gap: 8px; align-items: flex-start; padding-top: 8px; border-top: 1px solid var(--dark-line); font-size: 12px; color: var(--color-slate-100); }
 .reply b { color: var(--color-neutral-0); margin-right: 4px; }
 .n-new { transform-origin: top; transition: opacity 0.45s var(--ease), transform 0.45s var(--ease), max-height 0.5s var(--ease); max-height: 340px; overflow: hidden; }
@@ -942,7 +947,6 @@ details:has(> summary:focus-visible) { outline: 2px solid var(--color-focus); ou
    agenda, recap, How it's going). Values come from the app's own styles. ---------- */
 /* Page header strip: the light header the app puts above the dark player (title, who uploaded, take tabs, actions) */
 .page-strip { display: flex; align-items: center; gap: 8px; height: auto; min-height: 56px; padding: 10px 16px; background: var(--color-neutral-25); border-bottom: 1px solid var(--line); color: var(--ink); font-size: 12px; }
-.app-window .page-strip .av, .prac-win .page-strip .av { background: var(--color-accent-soft); color: var(--color-accent-text); }
 .ps-title { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
 .ps-title b { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps-title small { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
