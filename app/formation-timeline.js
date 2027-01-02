@@ -5,7 +5,7 @@
 //   doc: { stage, spots, scenes, counts, sections: [{ name, start, end }] }
 import { sortScenes, sceneEnd, beat, snapTime } from './formation-model.js';
 import { thumb } from './formation-stage.js';
-import { esc } from './client.js';
+import { esc } from './esc.js';
 
 const PPS = 44; // px per second
 

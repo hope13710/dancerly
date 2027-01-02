@@ -3,11 +3,12 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { readFile } from 'node:fs/promises';
 import { buildSitemap } from './sitemap.js';
 import * as esbuild from 'esbuild';
+import { fmCss } from './tools/fm-css.js';
 
 // The look stays on the design tokens: no new raw colors, font sizes or radii in app/app.css.
 await import('./tools/check-tokens.js');
 
-const files = ['index.html', '404.html', 'landing.css', 'landing.js', 'terms.html', 'privacy.html', 'legal.css', 'legal.js', 'logo-wordmark.png', 'favicon.png', 'apple-touch-icon.png', 'icon-512.png', 'og-image.png', 'logo.svg'];
+const files = ['index.html', '404.html', 'landing.css', 'landing.js', 'landing-fm.js', 'terms.html', 'privacy.html', 'legal.css', 'legal.js', 'logo-wordmark.png', 'favicon.png', 'apple-touch-icon.png', 'icon-512.png', 'og-image.png', 'logo.svg'];
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist');
 await Promise.all(files.map((file) => cp(file, `dist/${file}`)));
@@ -15,6 +16,8 @@ await cp('app', 'dist/app', { recursive: true });
 await bundleApp();
 await cp('public', 'dist', { recursive: true });
 await writeFile('dist/sitemap.xml', await buildSitemap());
+// The landing's formations demo: the app's own stage and timeline styles (tools/fm-css.js).
+await writeFile('dist/landing-fm.css', await fmCss());
 // The deployed version: the app compares it with the one it started with (app/update.js).
 await writeFile('dist/version.json', JSON.stringify({ v: process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now()) }));
 console.log(`Built ${files.length} files and the app/ folder into dist/`);

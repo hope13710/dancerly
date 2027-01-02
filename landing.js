@@ -256,52 +256,15 @@ else {
   }
 }
 
-// Formations demo: eight dancers walk between three formations as the counts tick by, like pressing Play in the app.
+// Formations demo: the app's own stage and timeline, loaded when the section comes near (landing-fm.js).
 {
-  const win = document.querySelector('[data-fm-demo]');
-  if (win) {
-    const people = [['Leo', '#f97316'], ['Maya', '#3b82f6'], ['Ari', '#14b8a6'], ['Jin', '#ec4899'], ['Dani', '#eab308'], ['Sofia', '#22c55e'], ['Yuna', '#a78bfa'], ['Kai', '#ef4444']];
-    const ME = 1; // Maya's view: her own dot stands out
-    // x, y in % of the stage (audience at the bottom)
-    const shapes = [
-      [[50, 30], [38, 44], [62, 44], [26, 58], [74, 58], [14, 72], [86, 72], [50, 58]], // Intro: a V
-      [[20, 38], [40, 38], [60, 38], [80, 38], [10, 66], [30, 66], [70, 66], [90, 66]], // Verse: two lines, staggered
-      [[50, 42], [50, 68], [32, 55], [68, 55], [16, 40], [84, 40], [20, 74], [80, 74]], // Chorus hit: centered diamond
-    ];
-    const at = [0, 2, 4]; // formation starts on eights 1, 3 and 5
-    const dots = win.querySelector('[data-fm-dots]');
-    const els = people.map(([name, c], i) => {
-      const d = document.createElement('div');
-      d.className = 'fmw-dot' + (i === ME ? ' me' : '');
-      d.style.setProperty('--c', c);
-      d.innerHTML = `<i>${i + 1}</i><span>${i === ME ? 'You' : name}</span>`;
-      dots.append(d);
-      return d;
-    });
-    const chips = [...win.querySelectorAll('[data-fm-line] span')];
-    const count = win.querySelector('[data-fm-count]');
-    const place = (k) => {
-      const w = dots.clientWidth, h = dots.clientHeight;
-      els.forEach((d, i) => { const [x, y] = shapes[k][i]; d.style.transform = `translate(${(x / 100) * w}px, ${(y / 100) * h}px)`; });
-      chips.forEach((c, i) => c.classList.toggle('on', i === k));
-    };
-    let shape = reducedMotion ? 2 : 0;
-    place(shape);
-    if (reducedMotion) count.textContent = '5-1';
-    new ResizeObserver(() => place(shape)).observe(dots);
-    if (!reducedMotion) {
-      let beat = 0, timer = null;
-      const tick = () => {
-        beat = (beat + 1) % 48; // six eights
-        const eight = Math.floor(beat / 8), c = (beat % 8) + 1;
-        count.textContent = `${eight + 1}-${c}`;
-        const k = at.lastIndexOf(at.filter((a) => a <= eight).pop());
-        if (k !== shape) { shape = k; place(k); }
-      };
-      new IntersectionObserver(([e]) => {
-        if (e.isIntersecting && !timer) timer = setInterval(tick, 420);
-        else if (!e.isIntersecting && timer) { clearInterval(timer); timer = null; }
-      }, { threshold: 0.3 }).observe(win);
-    }
+  const root = document.querySelector('[data-fm-demo]');
+  if (root) {
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      import('/landing-fm.js').then(({ mountFormations }) => mountFormations(root, { autoplay: !reducedMotion }));
+    }, { rootMargin: '600px 0px' });
+    io.observe(root);
   }
 }
